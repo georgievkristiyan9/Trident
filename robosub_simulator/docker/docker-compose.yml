@@ -1,0 +1,152 @@
+version: "3.8"
+
+# =============================================================================
+#  RoboSub Simulator Docker Compose
+# =============================================================================
+#
+# Usage:
+#   docker-compose up sim          # Start full simulation
+#   docker-compose up sim teleop   # Simulation + teleop
+#   docker-compose run --rm sim bash   # Interactive shell
+#
+# Requirements:
+#   - X11 display server (or VNC on headless machines)
+#   - For GPU: nvidia-docker2 runtime
+#
+# =============================================================================
+
+networks:
+  ros_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+services:
+
+  # ===========================================================================
+  #  Main Simulation (Stonefish + Mission Manager + Control)
+  # ===========================================================================
+  sim:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: robosub_simulator:humble
+    container_name: robosub_sim
+    environment:
+      - DISPLAY=${DISPLAY}
+      - WAYLAND_DISPLAY=${WAYLAND_DISPLAY}
+      - XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR}
+      - PULSE_SERVER=${PULSE_SERVER}
+      # WSLg GPU path: use the D3D12-backed Mesa driver from the WSL2 host.
+      # This gives hardware-accelerated OpenGL 4.3+ on any GPU (Intel/AMD/NVIDIA)
+      # without needing nvidia-docker or a Linux GPU driver inside the container.
+      - LD_LIBRARY_PATH=/usr/lib/wsl/lib
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - QT_X11_NO_MITSHM=1
+      - ROBOSUB_ROOT=/ros_ws
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # WSLg sockets (Wayland + audio)
+      - /mnt/wslg:/mnt/wslg
+      # WSL2 GPU translation layer (Mesa D3D12 driver)
+      - /usr/lib/wsl:/usr/lib/wsl:ro
+      - ./datasets:/ros_ws/datasets
+      # Mount source for development (comment out for production)
+      - ../ros2_ws/src:/ros_ws/src:ro
+      - ../mission_configs:/ros_ws/mission_configs:ro
+      - ../stonefish_worlds:/ros_ws/stonefish_worlds:ro
+      - ../launch:/ros_ws/launch:ro
+      - ../docs:/ros_ws/docs:ro
+    devices:
+      - /dev/dxg        # WSL2 DirectX/GPU device (required for WSLg rendering)
+    shm_size: '2gb'
+    networks:
+      - ros_net
+    command: >
+      bash -c "
+        source /opt/ros/humble/setup.bash &&
+        source /ros_ws/install/setup.bash &&
+        ros2 launch /ros_ws/launch/start_simulation.launch.py
+      "
+    stdin_open: true
+    tty: true
+
+  # ===========================================================================
+  #  Teleoperation Terminal
+  # ===========================================================================
+  teleop:
+    image: robosub_simulator:humble
+    container_name: robosub_teleop
+    depends_on:
+      - sim
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    networks:
+      - ros_net
+    command: >
+      bash -c "
+        source /opt/ros/humble/setup.bash &&
+        source /ros_ws/install/setup.bash &&
+        ros2 launch robosub_teleop teleop.launch.py mode:=keyboard
+      "
+    stdin_open: true
+    tty: true
+    profiles:
+      - teleop
+
+  # ===========================================================================
+  #  Dataset Recorder
+  # ===========================================================================
+  recorder:
+    image: robosub_simulator:humble
+    container_name: robosub_recorder
+    depends_on:
+      - sim
+    environment:
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+    volumes:
+      - ./datasets:/ros_ws/datasets
+    networks:
+      - ros_net
+    command: >
+      bash -c "
+        source /opt/ros/humble/setup.bash &&
+        source /ros_ws/install/setup.bash &&
+        ros2 launch robosub_simulator dataset_record.launch.py \
+          output_dir:=/ros_ws/datasets
+      "
+    profiles:
+      - recording
+
+  # ===========================================================================
+  #  RViz2 Visualizer (separate container for headless sim scenarios)
+  # ===========================================================================
+  rviz:
+    image: robosub_simulator:humble
+    container_name: robosub_rviz
+    depends_on:
+      - sim
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    networks:
+      - ros_net
+    command: >
+      bash -c "
+        source /opt/ros/humble/setup.bash &&
+        source /ros_ws/install/setup.bash &&
+        rviz2
+      "
+    profiles:
+      - viz

@@ -1,0 +1,16 @@
+# SpawnTask.srv
+# Request the mission manager to spawn a task in the simulation
+
+string task_name          # e.g., "gate", "slalom", "pinger"
+string task_config_path   # Path to task YAML config (optional, uses default if empty)
+
+# Override spawn position (if empty vector, use config default)
+float32[3] spawn_position    # [x, y, z] in world frame
+float32 spawn_yaw_deg        # Heading override
+
+bool use_randomization       # Apply domain randomization on spawn
+uint32 random_seed           # Seed for reproducible randomization (0 = random)
+---
+bool success
+string message
+uint32 task_id               # Assigned task ID for tracking

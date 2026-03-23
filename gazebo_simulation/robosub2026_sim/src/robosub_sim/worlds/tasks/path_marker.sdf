@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Path Marker   RoboSub 2026
+  ============================================================================
+  Description:
+    Orange rectangular markers placed on the pool floor to guide the AUV
+    between tasks.  The AUV's downward-facing camera should detect these
+    and use them for navigation.
+
+  Dimensions (2026 RoboSub Handbook):
+    Length  : 1.219 m (4 ft)
+    Width   : 0.152 m (6 in)
+    Color   : Orange (competition orange: RGB ~255, 115, 0)
+    Position: Lying flat on pool floor (z = pool_floor + 0.002)
+
+  Usage:
+    Include multiple instances with different poses to lay out the path.
+    Rotate via yaw to indicate direction.
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Add arrow/chevron texture to indicate direction of travel
+  [ ] Ensure orange color matches actual competition markers exactly
+  [ ] Add PathMarkerDetectionPlugin stub:
+        - Publishes /robosub/path_markers/detected (geometry_msgs/Pose2D[])
+        - Uses the downward camera topic as input
+        - Stub should subscribe + just re-publish for now
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="path_marker">
+    <static>true</static>
+
+    <link name="marker_link">
+      <pose>0 0 0 0 0 0</pose>
+
+      <visual name="marker_vis">
+        <geometry>
+          <box>
+            <!-- Length × Width × very thin height -->
+            <size>1.219 0.152 0.005</size>
+          </box>
+        </geometry>
+        <material>
+          <!-- Competition orange -->
+          <ambient>1.00 0.45 0.00 1</ambient>
+          <diffuse>1.00 0.50 0.00 1</diffuse>
+          <specular>0.1 0.1 0.0 1</specular>
+          <emissive>0.05 0.02 0.0 1</emissive>
+        </material>
+      </visual>
+
+      <!-- Thin collision box prevents AUV from clipping through marker -->
+      <collision name="marker_col">
+        <geometry>
+          <box>
+            <size>1.219 0.152 0.005</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+
+    <!--
+    TODO: PathMarkerDetectionPlugin
+    <plugin filename="libPathMarkerDetectionPlugin.so"
+            name="robosub_tasks::PathMarkerDetectionPlugin">
+      <marker_name>path_marker</marker_name>
+      <camera_topic>/auv/camera/down/image_raw</camera_topic>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic>/robosub/path_markers/detected</topic>
+      </ros>
+    </plugin>
+    -->
+
+  </model>
+</sdf>

@@ -1,0 +1,41 @@
+# Example Custom AUV vehicle_config.yaml
+# Edit this file to describe YOUR vehicle.
+
+vehicle:
+  name: custom_auv
+  description: "Example torpedo-shaped AUV for demonstration"
+  version: "1.0.0"
+
+  urdf_package: example_custom_auv
+  urdf_file: urdf/custom_auv.urdf.xacro
+
+  thruster_config: config/thrusters.yaml
+  sensor_config:   config/sensors.yaml
+
+  physics:
+    mass_kg: 15.0
+    volume_m3: 0.0706    # pi * 0.15^2 * 1.0 m
+    fluid_density_kg_m3: 1025.0
+    buoyancy_center: [0.0, 0.0, 0.02]
+    drag_coefficients:
+      linear:  [8.0, 20.0, 30.0]
+      angular: [0.5, 0.8, 1.0]
+    added_mass: [1.5, 5.0, 8.0, 0.1, 0.2, 0.3]
+
+  spawn:
+    position: [0.0, 0.0, -1.0]
+    orientation_deg: [0.0, 0.0, 0.0]
+
+  topics:
+    cmd_vel:           "cmd_vel"
+    thruster_commands: "thruster_commands"
+    odom:              "odom"
+    vehicle_state:     "vehicle_state"
+
+  control:
+    depth_hold_enabled: true
+    heading_hold_enabled: true
+    max_surge_speed_ms:  2.0
+    max_sway_speed_ms:   0.8
+    max_heave_speed_ms:  0.6
+    max_yaw_rate_dps:    60.0

@@ -1,0 +1,55 @@
+# BlueROV2 Vehicle Configuration
+# This file is the primary descriptor for the plug-and-play vehicle system.
+# The simulator reads this to know how to spawn and configure the vehicle.
+
+vehicle:
+  name: bluerov2
+  description: "Blue Robotics BlueROV2 (6-thruster standard configuration)"
+  version: "1.0.0"
+
+  # URDF/XACRO model
+  urdf_package: bluerov2
+  urdf_file: urdf/bluerov2.urdf.xacro
+
+  # Config file paths (relative to this package)
+  thruster_config: config/thrusters.yaml
+  sensor_config:   config/sensors.yaml
+
+  # Physical properties
+  physics:
+    mass_kg: 11.5
+    volume_m3: 0.01134
+    fluid_density_kg_m3: 1025.0
+    buoyancy_center: [0.0, 0.0, 0.025]   # Slightly above CoM for stability
+    drag_coefficients:
+      linear:  [11.0, 15.0, 40.0]        # [surge, sway, heave] N/(m/s)
+      angular: [0.9,  0.9,  1.2]         # [roll, pitch, yaw] Nm/(rad/s)
+    added_mass: [2.0, 3.0, 5.0, 0.1, 0.1, 0.5]  # 6-DOF added mass terms
+
+  # Default spawn pose
+  spawn:
+    position: [0.0, 0.0, -1.0]           # [x, y, z] metres (NED, -z = depth)
+    orientation_deg: [0.0, 0.0, 0.0]     # [roll, pitch, yaw]
+
+  # ROS2 topic names (namespaced under vehicle_name)
+  topics:
+    cmd_vel:           "cmd_vel"
+    thruster_commands: "thruster_commands"
+    odom:              "odom"
+    vehicle_state:     "vehicle_state"
+
+  # Control defaults
+  control:
+    depth_hold_enabled: true
+    heading_hold_enabled: true
+    max_surge_speed_ms:  1.5
+    max_sway_speed_ms:   1.0
+    max_heave_speed_ms:  0.5
+    max_yaw_rate_dps:    45.0
+
+  # Domain randomization overrides (per-vehicle)
+  randomization:
+    mass_variation_percent: 5.0
+    drag_variation_percent: 15.0
+    thruster_noise_percent: 3.0
+    sensor_bias_scale: 1.0

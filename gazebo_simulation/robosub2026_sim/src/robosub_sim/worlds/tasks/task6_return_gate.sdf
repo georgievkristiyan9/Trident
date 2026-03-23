@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Task 6 — Return Home (Return Gate)   RoboSub 2026
+  ============================================================================
+  Description:
+    The AUV must pass back through the same gate used in Task 1, but now
+    travelling in the opposite direction (from +X to -X).
+    The "Species of the Year" correct side still applies.
+
+  This file is identical in geometry to task1_gate.sdf.  It is included as a
+  separate file so the world can place two independent gate instances
+  (one at the start, one at the return end) with different positions.
+
+  See task1_gate.sdf for full dimension and scoring documentation.
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Share the gate geometry as a reusable include (don't duplicate mesh files)
+  [ ] The GatePassPlugin should detect direction of pass (inbound vs outbound)
+  [ ] Publish /robosub/task6/gate_crossed (separate from task1 topic)
+  [ ] Verify correct side logic still applies on reverse pass
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="task6_return_gate">
+    <static>true</static>
+
+    <!-- Geometry is identical to task1_gate — see task1_gate.sdf for comments -->
+
+    <link name="pole_left">
+      <pose>0 -1.525 1.25 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>2.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>2.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <link name="pole_right">
+      <pose>0 1.525 1.25 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>2.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>2.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <link name="top_bar">
+      <pose>0 0 2.525 0 1.5708 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>3.1</length></cylinder></geometry>
+        <material>
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.0 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>3.1</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <link name="panel_shark">
+      <pose>0.01 -0.75 1.25 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 1.0 1.5</size></box></geometry>
+        <material>
+          <ambient>0.95 0.95 0.95 1</ambient>
+          <diffuse>1.0 1.0 1.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <link name="panel_sawfish">
+      <pose>0.01 0.75 1.25 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 1.0 1.5</size></box></geometry>
+        <material>
+          <ambient>0.95 0.95 0.95 1</ambient>
+          <diffuse>1.0 1.0 1.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!--
+    TODO: GatePassPlugin — same as task1 but with different topic prefix
+    <plugin filename="libGatePassPlugin.so"
+            name="robosub_tasks::GatePassPlugin">
+      <ros>
+        <namespace>robosub</namespace>
+        <topic_crossed>/robosub/task6/gate_crossed</topic_crossed>
+        <topic_side>/robosub/task6/side_crossed</topic_side>
+      </ros>
+      <score_base>10</score_base>
+      <score_bonus_correct_side>10</score_bonus_correct_side>
+      <detect_direction>-1</detect_direction>
+    </plugin>
+    -->
+
+  </model>
+</sdf>

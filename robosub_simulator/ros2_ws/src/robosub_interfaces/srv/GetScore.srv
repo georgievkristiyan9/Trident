@@ -1,0 +1,6 @@
+# GetScore.srv
+# Query the current competition score
+
+---
+robosub_interfaces/Score score
+bool mission_active

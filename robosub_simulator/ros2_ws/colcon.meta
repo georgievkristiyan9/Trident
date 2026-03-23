@@ -1,0 +1,16 @@
+{
+  "names": {
+    "robosub_interfaces": {
+      "cmake-args": ["-DCMAKE_BUILD_TYPE=Release"]
+    },
+    "robosub_tasks": {
+      "cmake-args": ["-DCMAKE_BUILD_TYPE=Release"]
+    },
+    "robosub_control": {
+      "cmake-args": ["-DCMAKE_BUILD_TYPE=Release"]
+    },
+    "robosub_simulation": {
+      "cmake-args": ["-DCMAKE_BUILD_TYPE=Release"]
+    }
+  }
+}

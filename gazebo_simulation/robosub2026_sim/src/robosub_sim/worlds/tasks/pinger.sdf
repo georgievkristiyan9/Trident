@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Acoustic Pinger   RoboSub 2026
+  ============================================================================
+  Description:
+    A simulated acoustic pinger placed near a task object.
+    The AUV's hydrophone array detects the pinger's frequency and bearing,
+    used to locate the task even in low-visibility conditions.
+
+  Competition spec:
+    Frequency  : 25 kHz (Hint: also 37.5 kHz used at some competitions)
+    Range      : audible up to 20 m in real pool conditions
+    Mounting   : attached to base of task objects or pool floor
+
+  ROS 2 interface:
+    Topic: /auv/pinger/range_bearing
+    Type:  geometry_msgs/msg/Vector3
+             x = range (metres)
+             y = bearing (radians, 0 = straight ahead)
+             z = elevation (radians, negative = below)
+
+  Simulation approach:
+    The plugin computes exact range and bearing from AUV to pinger position
+    and publishes with configurable Gaussian noise.  This simulates the
+    output of a real hydrophone processing board (e.g. BlueRobotics T200
+    USBL kit).
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Implement PingerPlugin (Gazebo Garden system plugin):
+        - Reads pinger position from model pose
+        - Reads AUV position from Gazebo model pose service
+        - Computes range, bearing, elevation in AUV body frame
+        - Adds Gaussian noise: range ±0.05 m, bearing ±0.05 rad
+        - Publishes at 10 Hz to /auv/pinger/range_bearing
+  [ ] Add visual indicator (small orange sphere) at pinger location
+  [ ] Support multiple pingers with different frequencies
+  [ ] Add frequency field to message (custom msg or use existing field)
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="pinger">
+    <static>true</static>
+
+    <link name="pinger_link">
+      <pose>0 0 0 0 0 0</pose>
+
+      <!-- Visual: small orange sphere so it's visible in Gazebo GUI -->
+      <visual name="pinger_vis">
+        <geometry>
+          <sphere><radius>0.05</radius></sphere>
+        </geometry>
+        <material>
+          <!-- Bright orange — easy to spot in the pool -->
+          <ambient>1.0 0.55 0.0 1</ambient>
+          <diffuse>1.0 0.60 0.0 1</diffuse>
+          <emissive>0.3 0.15 0.0 1</emissive>
+        </material>
+      </visual>
+
+      <!-- No collision — AUV should not physically interact with pinger -->
+    </link>
+
+    <!--
+    TODO: PingerPlugin
+    ============================================================
+    <plugin filename="libPingerPlugin.so"
+            name="robosub_tasks::PingerPlugin">
+      <frequency_khz>25.0</frequency_khz>
+      <update_rate_hz>10.0</update_rate_hz>
+      <range_noise_std>0.05</range_noise_std>
+      <bearing_noise_std>0.05</bearing_noise_std>
+      <elevation_noise_std>0.03</elevation_noise_std>
+      <auv_model_name>bluerov2</auv_model_name>
+      <ros>
+        <namespace>auv</namespace>
+        <topic>/auv/pinger/range_bearing</topic>
+      </ros>
+    </plugin>
+    ============================================================
+    -->
+
+  </model>
+</sdf>

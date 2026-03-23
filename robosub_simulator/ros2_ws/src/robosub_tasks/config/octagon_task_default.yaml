@@ -1,0 +1,10 @@
+# Default octagon task configuration
+octagon:
+  position:
+    x: 25.0
+    y: 7.5
+  circumradius_m: 2.5
+  surface_threshold_m: 0.15
+  approach_radius_factor: 2.0    # approach_radius = circumradius * factor
+  timeout_sec: 300.0
+  fast_surface_threshold_sec: 30.0

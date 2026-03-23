@@ -1,0 +1,196 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Task 1 — Collect Data (Gate)   RoboSub 2026
+  ============================================================================
+  Description:
+    The AUV must pass through a rectangular gate at the start of the course.
+    Both sides of the gate display images:
+      - One side: Shark image
+      - Other side: Sawfish image
+    Bonus: pass through the side matching the "Species of the Year" announced
+    at the competition briefing.
+
+  Dimensions (2026 RoboSub Handbook):
+    Gate width  : 3.0 m (between inner edges of vertical poles)
+    Gate height : 2.0 m (top of gate to pool floor clearance)
+    Pole height : ~2.5 m from floor (depends on pool depth placement)
+    Pole diameter: 0.05 m (2-inch PVC)
+    Top bar     : 3.1 m long × 0.05 m diameter
+
+  Colors:
+    Gate frame  : Black PVC
+    Left panel  : White (shark image printed on it)
+    Right panel : White (sawfish image printed on it)
+    Gate marker : Red horizontal bar at the top
+
+  Scoring (reference):
+    Pass through gate               : 10 pts
+    Pass through correct side       : +10 pts bonus
+    Style bonus (somersault etc.)   : +5 pts
+
+  Usage:
+    Include this file in robosub_pool.world by uncommenting the <include>
+    block and setting the pose to match the field layout.
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Replace box geometry with proper mesh (.dae) for gate poles and cross-bar
+  [ ] Add image textures for shark and sawfish panels (use <material><script>)
+  [ ] Add the competition-style red top bar with number markers
+  [ ] Implement GatePassPlugin:
+        - Detects when AUV bounding box crosses the gate plane
+        - Publishes to /robosub/task1/gate_crossed (std_msgs/Bool)
+        - Publishes side crossed to /robosub/task1/side_crossed (std_msgs/String)
+        - Calls /robosub/score service to award points
+  [ ] Add collision geometry for poles (AUV should bounce off, not clip through)
+  [ ] Test with BlueROV2 at 1.5 m depth — gate should be passable at that depth
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="task1_gate">
+    <static>true</static>
+
+    <!-- ── Left vertical pole ──────────────────────────────────────────── -->
+    <link name="pole_left">
+      <pose>0 -1.525 1.25 0 0 0</pose>
+      <visual name="pole_left_vis">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>2.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <!-- Black PVC -->
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="pole_left_col">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>2.5</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- ── Right vertical pole ─────────────────────────────────────────── -->
+    <link name="pole_right">
+      <pose>0 1.525 1.25 0 0 0</pose>
+      <visual name="pole_right_vis">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>2.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="pole_right_col">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>2.5</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- ── Top horizontal bar ──────────────────────────────────────────── -->
+    <link name="top_bar">
+      <pose>0 0 2.525 0 1.5708 0</pose>
+      <visual name="top_bar_vis">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>3.1</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <!-- Red top bar — competition marker -->
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.0 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="top_bar_col">
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>3.1</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- ── Shark panel (left side when approaching from -X) ────────────── -->
+    <!--
+    TODO: Replace with proper image-textured panel
+    Dimensions: ~1.0 m × 1.5 m white board with shark image
+    -->
+    <link name="panel_shark">
+      <pose>0.01 -0.75 1.25 0 0 0</pose>
+      <visual name="panel_shark_vis">
+        <geometry>
+          <box>
+            <size>0.02 1.0 1.5</size>
+          </box>
+        </geometry>
+        <material>
+          <!-- White panel — TODO: add shark texture -->
+          <ambient>0.95 0.95 0.95 1</ambient>
+          <diffuse>1.0  1.0  1.0  1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!-- ── Sawfish panel (right side) ──────────────────────────────────── -->
+    <!--
+    TODO: Replace with proper image-textured panel
+    -->
+    <link name="panel_sawfish">
+      <pose>0.01 0.75 1.25 0 0 0</pose>
+      <visual name="panel_sawfish_vis">
+        <geometry>
+          <box>
+            <size>0.02 1.0 1.5</size>
+          </box>
+        </geometry>
+        <material>
+          <!-- White panel — TODO: add sawfish texture -->
+          <ambient>0.95 0.95 0.95 1</ambient>
+          <diffuse>1.0  1.0  1.0  1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!--
+    ============================================================
+    TODO: GatePassPlugin
+    ============================================================
+    <plugin filename="libGatePassPlugin.so"
+            name="robosub_tasks::GatePassPlugin">
+      <gate_center>0 0 1.25</gate_center>
+      <gate_width>3.0</gate_width>
+      <gate_normal>1 0 0</gate_normal>
+      <left_side_name>shark</left_side_name>
+      <right_side_name>sawfish</right_side_name>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic_crossed>/robosub/task1/gate_crossed</topic_crossed>
+        <topic_side>/robosub/task1/side_crossed</topic_side>
+      </ros>
+      <score_base>10</score_base>
+      <score_bonus_correct_side>10</score_bonus_correct_side>
+    </plugin>
+    ============================================================
+    -->
+
+  </model>
+</sdf>

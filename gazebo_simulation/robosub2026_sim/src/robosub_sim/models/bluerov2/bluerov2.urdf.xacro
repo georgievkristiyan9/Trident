@@ -1,0 +1,632 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  BlueROV2 URDF/Xacro — RoboSub 2026 Placeholder Vehicle
+  ============================================================================
+  Configuration: BlueROV2 standard 6-thruster layout
+    4 × horizontal thrusters (T200) vectored at ±45°  (surge/sway/yaw)
+    2 × vertical thrusters   (T200) aligned with Z    (heave/roll/pitch)
+
+  Thruster numbering (viewed from above, bow = +X):
+    T1  — front-right horizontal   (+X+Y quadrant, pointing ±45°)
+    T2  — front-left  horizontal   (+X-Y quadrant)
+    T3  — rear-right  horizontal   (-X+Y quadrant)
+    T4  — rear-left   horizontal   (-X-Y quadrant)
+    T5  — front vertical           (+X side, pointing -Z when spinning fwd)
+    T6  — rear  vertical           (-X side)
+
+  All sensors publish under the /auv/ namespace (configurable in
+  vehicle_config.yaml → ros_namespace).
+
+  Plugins used:
+    gz::sim::systems::JointStatePublisher  — joint states → /auv/joint_states
+    ardupilot_gazebo::ArduPilotPlugin      — MAVLink bridge to ArduSub SITL
+    ardupilot_gazebo::BuoyancyPlugin       — per-link buoyancy from volumes
+    ardupilot_gazebo::HydrodynamicsPlugin  — drag + added mass
+  ============================================================================
+-->
+<robot name="bluerov2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ── Parameters ──────────────────────────────────────────────────────── -->
+  <!-- These can be overridden from the command line: xacro ... mass:=12.0   -->
+  <xacro:arg name="mass"            default="11.5"/>      <!-- kg in air    -->
+  <xacro:arg name="volume"          default="0.011900"/>  <!-- m³            -->
+  <xacro:arg name="water_density"   default="1000.0"/>    <!-- kg/m³         -->
+  <xacro:arg name="namespace"       default="auv"/>       <!-- ROS namespace  -->
+  <xacro:arg name="mavlink_addr"    default="INADDR_ANY"/>
+  <xacro:arg name="mavlink_udp_port" default="14560"/>
+  <xacro:arg name="mavlink_tcp_port" default="5760"/>
+  <xacro:arg name="serial_enabled"  default="false"/>
+  <xacro:arg name="serial_device"   default="/dev/ttyACM0"/>
+  <xacro:arg name="serial_baudrate" default="115200"/>
+
+  <!-- ── Computed values ─────────────────────────────────────────────────── -->
+  <xacro:property name="mass"          value="$(arg mass)"/>
+  <xacro:property name="volume"        value="$(arg volume)"/>
+  <xacro:property name="ns"            value="$(arg namespace)"/>
+
+  <!-- BlueROV2 body dimensions (approximate, based on official drawings) -->
+  <xacro:property name="body_length"   value="0.457"/>    <!-- m -->
+  <xacro:property name="body_width"    value="0.338"/>    <!-- m -->
+  <xacro:property name="body_height"   value="0.254"/>    <!-- m -->
+
+  <!-- Thruster T200 specs: diameter 100 mm, length 113 mm -->
+  <xacro:property name="thruster_length" value="0.113"/>
+  <xacro:property name="thruster_radius" value="0.050"/>
+
+  <!-- Pi convenience -->
+  <xacro:property name="pi"            value="3.14159265358979"/>
+
+  <!-- ── Material definitions ────────────────────────────────────────────── -->
+  <material name="dark_grey">
+    <color rgba="0.25 0.25 0.25 1.0"/>
+  </material>
+  <material name="light_grey">
+    <color rgba="0.7 0.7 0.7 1.0"/>
+  </material>
+  <material name="blue">
+    <color rgba="0.0 0.4 0.8 1.0"/>
+  </material>
+  <material name="orange">
+    <color rgba="1.0 0.5 0.0 1.0"/>
+  </material>
+  <material name="black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+  <material name="clear">
+    <color rgba="0.8 0.85 0.9 0.6"/>
+  </material>
+
+  <!-- ── Inertia macros ───────────────────────────────────────────────────── -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia
+      ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+      iyy="${m*(x*x+z*z)/12}" iyz="0"
+      izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia
+      ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+      iyy="${m*(3*r*r+h*h)/12}" iyz="0"
+      izz="${m*r*r/2}"/>
+  </xacro:macro>
+
+  <!-- ── Thruster link macro ─────────────────────────────────────────────── -->
+  <!--
+    Creates one thruster link + joint.
+    Params:
+      id       : thruster number (1-6)
+      x,y,z    : position relative to base_link (m)
+      roll,pitch,yaw : orientation (rad).  Thrust is in +X of thruster frame.
+  -->
+  <xacro:macro name="thruster" params="id x y z roll pitch yaw">
+    <link name="thruster_${id}_link">
+      <inertial>
+        <mass value="0.344"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <xacro:cylinder_inertia m="0.344" r="${thruster_radius}" h="${thruster_length}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry>
+          <cylinder radius="${thruster_radius}" length="${thruster_length}"/>
+        </geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry>
+          <cylinder radius="${thruster_radius}" length="${thruster_length}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="thruster_${id}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="thruster_${id}_link"/>
+      <origin xyz="${x} ${y} ${z}" rpy="${roll} ${pitch} ${yaw}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       BASE LINK
+       ══════════════════════════════════════════════════════════════════ -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${mass}"/>
+      <!-- Centre of mass slightly below geometric centre (battery weight) -->
+      <origin xyz="0.0 0.0 -0.02" rpy="0 0 0"/>
+      <xacro:box_inertia m="${mass}" x="${body_length}" y="${body_width}" z="${body_height}"/>
+    </inertial>
+
+    <!-- Main frame / electronics tube -->
+    <visual name="frame">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision name="frame_col">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+
+    <!-- Main electronics tube (centre cylinder) -->
+    <visual name="electronics_tube">
+      <origin xyz="0 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <cylinder radius="0.0530" length="0.298"/>
+      </geometry>
+      <material name="clear"/>
+    </visual>
+
+    <!-- Battery tube -->
+    <visual name="battery_tube">
+      <origin xyz="0.060 0.140 0.0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <cylinder radius="0.0265" length="0.298"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+
+    <!-- Front acrylic dome -->
+    <visual name="front_dome">
+      <origin xyz="0.175 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <sphere radius="0.060"/>
+      </geometry>
+      <material name="clear"/>
+    </visual>
+  </link>
+
+  <!-- ── Camera mount link (front-facing) ────────────────────────────────── -->
+  <link name="camera_front_link">
+    <inertial>
+      <mass value="0.050"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.025 0.025 0.025"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="camera_front_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_front_link"/>
+    <!-- Front dome, slightly tilted downward for navigation view -->
+    <origin xyz="0.175 0 0.010" rpy="0 0.2618 0"/>
+  </joint>
+
+  <!-- ── Downward-facing camera ────────────────────────────────────────────── -->
+  <link name="camera_down_link">
+    <inertial>
+      <mass value="0.050"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.025 0.025 0.025"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="camera_down_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_down_link"/>
+    <!-- Pointing straight down at the floor -->
+    <origin xyz="0.0 0 -0.12" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <!-- ── IMU link ──────────────────────────────────────────────────────────── -->
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.001"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ── DVL link (bottom, pointing aft-down) ──────────────────────────────── -->
+  <link name="dvl_link">
+    <inertial>
+      <mass value="0.30"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.045" length="0.050"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+  </link>
+  <joint name="dvl_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="dvl_link"/>
+    <origin xyz="-0.100 0 -0.12" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ── Sonar link (front, single-beam) ────────────────────────────────────── -->
+  <link name="sonar_link">
+    <inertial>
+      <mass value="0.100"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.030" length="0.040"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="sonar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="sonar_link"/>
+    <origin xyz="0.200 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ── Pressure / depth sensor ────────────────────────────────────────────── -->
+  <link name="pressure_link">
+    <inertial>
+      <mass value="0.010"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+  </link>
+  <joint name="pressure_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="pressure_link"/>
+    <origin xyz="0.100 0 -0.12" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       THRUSTERS (6-DOF vectored layout)
+       All positions in base_link frame.  Angles in radians.
+
+       Horizontal thruster thrust axis = +X of thruster frame.
+       Angle convention: yaw = rotation about Z-axis.
+         T1 (FR): +X+Y corner, thrust direction = +X+Y → yaw = +pi/4
+         T2 (FL): +X-Y corner, thrust direction = +X-Y → yaw = -pi/4
+         T3 (RR): -X+Y corner, thrust direction = -X+Y → yaw = 3*pi/4
+         T4 (RL): -X-Y corner, thrust direction = -X-Y → yaw = -3*pi/4
+
+       Vertical thrusters thrust down = +Z → pitch = +pi/2
+       ══════════════════════════════════════════════════════════════════ -->
+
+  <!-- T1 — Front-Right horizontal -->
+  <xacro:thruster id="1"
+    x=" 0.140"  y=" 0.100"  z="0.0"
+    roll="0"    pitch="0"    yaw="${pi/4}"/>
+
+  <!-- T2 — Front-Left horizontal -->
+  <xacro:thruster id="2"
+    x=" 0.140"  y="-0.100"  z="0.0"
+    roll="0"    pitch="0"    yaw="${-pi/4}"/>
+
+  <!-- T3 — Rear-Right horizontal -->
+  <xacro:thruster id="3"
+    x="-0.140"  y=" 0.100"  z="0.0"
+    roll="0"    pitch="0"    yaw="${3*pi/4}"/>
+
+  <!-- T4 — Rear-Left horizontal -->
+  <xacro:thruster id="4"
+    x="-0.140"  y="-0.100"  z="0.0"
+    roll="0"    pitch="0"    yaw="${-3*pi/4}"/>
+
+  <!-- T5 — Front vertical (heave) -->
+  <xacro:thruster id="5"
+    x=" 0.120"  y="0.0"     z="0.07"
+    roll="0"    pitch="${-pi/2}"  yaw="0"/>
+
+  <!-- T6 — Rear vertical (heave) -->
+  <xacro:thruster id="6"
+    x="-0.120"  y="0.0"     z="0.07"
+    roll="0"    pitch="${-pi/2}"  yaw="0"/>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       GAZEBO / SDF EXTENSIONS
+       The <gazebo> elements below are stripped from the URDF during
+       xacro processing and inserted directly into the generated SDF.
+       ══════════════════════════════════════════════════════════════════ -->
+
+  <!-- ── Body physics ────────────────────────────────────────────────────── -->
+  <gazebo reference="base_link">
+    <buoyancy>
+      <!-- Volume in m³ — must be > (mass / water_density) for positive buoyancy -->
+      <volume>${volume}</volume>
+      <fluid_density>$(arg water_density)</fluid_density>
+    </buoyancy>
+    <hydrodynamics>
+      <!-- Linear drag coefficients [N/(m/s)] -->
+      <xDotU>-5.5</xDotU>    <!-- added mass surge      -->
+      <yDotV>-12.7</yDotV>   <!-- added mass sway       -->
+      <zDotW>-14.57</zDotW>  <!-- added mass heave      -->
+      <kDotP>-0.1176</kDotP> <!-- added mass roll       -->
+      <mDotQ>-0.1176</mDotQ> <!-- added mass pitch      -->
+      <nDotR>-0.5</nDotR>    <!-- added mass yaw        -->
+      <!-- Quadratic drag coefficients [N/(m/s)²] -->
+      <xUabsU>-18.18</xUabsU>
+      <yVabsV>-21.66</yVabsV>
+      <zWabsW>-36.99</zWabsW>
+      <kPabsP>-0.1456</kPabsP>
+      <mQabsQ>-0.1456</mQabsQ>
+      <nRabsR>-1.0</nRabsR>
+    </hydrodynamics>
+  </gazebo>
+
+  <!-- ── Front camera sensor ─────────────────────────────────────────────── -->
+  <gazebo reference="camera_front_link">
+    <sensor name="camera_front" type="camera">
+      <always_on>1</always_on>
+      <update_rate>60</update_rate>
+      <camera name="camera_front">
+        <horizontal_fov>1.3962634</horizontal_fov>  <!-- 80° -->
+        <image>
+          <width>1280</width>
+          <height>720</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.02</near>
+          <far>100</far>
+        </clip>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.007</stddev>
+        </noise>
+      </camera>
+      <plugin filename="libgz_ros_camera.so"
+              name="gz::ros2_control::GZRosCamera">
+        <ros>
+          <namespace>$(arg namespace)</namespace>
+          <remapping>image_raw:=camera/front/image_raw</remapping>
+          <remapping>camera_info:=camera/front/camera_info</remapping>
+        </ros>
+        <camera_name>camera_front</camera_name>
+        <frame_name>camera_front_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- ── Downward camera sensor ──────────────────────────────────────────── -->
+  <gazebo reference="camera_down_link">
+    <sensor name="camera_down" type="camera">
+      <always_on>1</always_on>
+      <update_rate>30</update_rate>
+      <camera name="camera_down">
+        <horizontal_fov>1.5708</horizontal_fov>  <!-- 90° -->
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.02</near>
+          <far>30</far>
+        </clip>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.007</stddev>
+        </noise>
+      </camera>
+      <plugin filename="libgz_ros_camera.so"
+              name="gz::ros2_control::GZRosCameraDown">
+        <ros>
+          <namespace>$(arg namespace)</namespace>
+          <remapping>image_raw:=camera/down/image_raw</remapping>
+          <remapping>camera_info:=camera/down/camera_info</remapping>
+        </ros>
+        <camera_name>camera_down</camera_name>
+        <frame_name>camera_down_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- ── IMU sensor ──────────────────────────────────────────────────────── -->
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>1</always_on>
+      <update_rate>200</update_rate>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.009</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.009</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.009</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.021</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.021</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.021</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+      <plugin filename="libgz_ros_imu_sensor.so"
+              name="gz_ros_imu">
+        <ros>
+          <namespace>$(arg namespace)</namespace>
+          <remapping>~/out:=imu</remapping>
+        </ros>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- ── Sonar (single-beam range sensor) ────────────────────────────────── -->
+  <gazebo reference="sonar_link">
+    <sensor name="sonar_sensor" type="ray">
+      <always_on>1</always_on>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0.0</min_angle>
+            <max_angle>0.0</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0.0</min_angle>
+            <max_angle>0.0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.1</min>
+          <max>30.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.02</stddev>
+        </noise>
+      </ray>
+      <plugin filename="libgz_ros_ray_sensor.so"
+              name="gz_ros_sonar">
+        <ros>
+          <namespace>$(arg namespace)</namespace>
+          <remapping>~/out:=sonar/range</remapping>
+        </ros>
+        <output_type>sensor_msgs/Range</output_type>
+        <frame_name>sonar_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- ── ArduPilot plugin — bridges Gazebo ↔ ArduSub SITL ────────────────── -->
+  <gazebo>
+    <plugin filename="libArduPilotPlugin.so"
+            name="ardupilot_gazebo::ArduPilotPlugin">
+      <!-- SITL connection parameters -->
+      <fdm_addr>ardupilot_sitl</fdm_addr>
+      <fdm_port_in>9002</fdm_port_in>
+      <fdm_port_out>9003</fdm_port_out>
+      <connectionTimeoutMaxCount>5</connectionTimeoutMaxCount>
+
+      <!-- Gyroscope sensor (matches imu_link) -->
+      <imuName>imu_sensor</imuName>
+
+      <!-- Thruster mapping (index → joint name → direction) -->
+      <!-- Direction: 1 = forward (CCW), -1 = reverse (CW) -->
+
+      <control channel="0">
+        <jointName>thruster_1_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+
+      <control channel="1">
+        <jointName>thruster_2_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+
+      <control channel="2">
+        <jointName>thruster_3_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+
+      <control channel="3">
+        <jointName>thruster_4_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+
+      <control channel="4">
+        <jointName>thruster_5_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+
+      <control channel="5">
+        <jointName>thruster_6_joint</jointName>
+        <useForce>1</useForce>
+        <multiplier>1</multiplier>
+        <offset>0</offset>
+        <servo_min>1100</servo_min>
+        <servo_max>1900</servo_max>
+        <type>COMMAND</type>
+        <p_gain>0.1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <i_max>0</i_max>
+        <i_min>0</i_min>
+        <cmd_max>40</cmd_max>
+        <cmd_min>-40</cmd_min>
+      </control>
+    </plugin>
+  </gazebo>
+
+</robot>

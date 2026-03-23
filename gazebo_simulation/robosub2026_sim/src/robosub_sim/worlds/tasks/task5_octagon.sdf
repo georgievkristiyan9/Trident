@@ -1,0 +1,263 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Task 5 — Ocean Cleanup (Surface Octagon + Trash Table + Baskets)
+  RoboSub 2026
+  ============================================================================
+  Description:
+    The AUV must:
+      1. Surface inside an octagonal frame floating at the water surface
+      2. Pick up "trash" objects from a table near the octagon
+      3. Sort trash into two baskets (recyclable vs non-recyclable)
+      4. Optionally: use robotic arm to place items precisely
+
+  Dimensions (2026 RoboSub Handbook):
+    Octagon outer diameter : 1.5 m
+    Octagon frame width    : 0.05 m (PVC pipe)
+    Table size             : 0.5 m × 0.3 m, at ~0.3 m depth below surface
+    Basket diameter        : 0.25 m, at ~0.5 m depth
+
+  Colors:
+    Octagon frame          : Orange (competition color)
+    Table                  : White
+    Basket A (recyclable)  : Blue
+    Basket B (trash)       : Black
+
+  Scoring:
+    Surface inside octagon              : 15 pts
+    Retrieve a trash item               : 5 pts each
+    Place item in correct basket        : +5 pts each
+    All items sorted correctly          : +10 pts bonus
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Build proper octagon mesh (8-sided closed frame at water surface, z=0)
+  [ ] Create trash objects (spawnable: can, bottle, bag) with grasping handles
+  [ ] Implement OctagonSurfacePlugin:
+        - Detects when AUV breaks water surface (z > -0.1) inside octagon
+        - Publishes /robosub/task5/surfaced_in_octagon (std_msgs/Bool)
+  [ ] Implement TrashSortPlugin:
+        - ContactSensors on baskets
+        - Publishes /robosub/task5/item_in_basket_N (N=A,B, std_msgs/String)
+        - Tracks item identity (was it placed in the correct basket?)
+  [ ] Integrate with robotic_arm mechanism — arm grasps and places items
+  [ ] Add buoyancy to trash objects so they float slightly (or sink slightly)
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="task5_octagon">
+    <static>true</static>
+
+    <!--
+      Octagon frame at the water surface (z=0).
+      Built from 8 PVC pipe segments arranged in a regular octagon.
+      Outer radius = 0.75 m (diameter = 1.5 m).
+      Each side length = 2 * 0.75 * sin(pi/8) ≈ 0.574 m
+
+      Side positions (angle = 0, 45, 90, ... 315 deg, offset from +X):
+        Segment centre at radius = 0.75*cos(pi/8) ≈ 0.693 m from origin
+    -->
+
+    <!-- Side 0 — +X direction (0°) -->
+    <link name="oct_side_0">
+      <pose>0.693 0 0 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 1 — 45° -->
+    <link name="oct_side_1">
+      <pose>0.490 0.490 0 0 0 0.7854</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 2 — 90° -->
+    <link name="oct_side_2">
+      <pose>0 0.693 0 0 0 1.5708</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 3 — 135° -->
+    <link name="oct_side_3">
+      <pose>-0.490 0.490 0 0 0 2.3562</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 4 — 180° -->
+    <link name="oct_side_4">
+      <pose>-0.693 0 0 0 0 3.14159</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 5 — 225° -->
+    <link name="oct_side_5">
+      <pose>-0.490 -0.490 0 0 0 -2.3562</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 6 — 270° -->
+    <link name="oct_side_6">
+      <pose>0 -0.693 0 0 0 -1.5708</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Side 7 — 315° -->
+    <link name="oct_side_7">
+      <pose>0.490 -0.490 0 0 0 -0.7854</pose>
+      <visual name="vis">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.05 0.574 0.05</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Trash table ──────────────────────────────────────────────────── -->
+    <!-- Located 1.5 m away from octagon centre at -0.3 m depth -->
+    <link name="trash_table">
+      <pose>2.0 0 -0.3 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.50 0.30 0.02</size></box></geometry>
+        <material>
+          <ambient>0.95 0.95 0.95 1</ambient>
+          <diffuse>1.0  1.0  1.0  1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.50 0.30 0.02</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Basket A (recyclable — Blue) ─────────────────────────────────── -->
+    <link name="basket_a">
+      <pose>1.5 0.5 -0.5 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.125</radius><length>0.15</length></cylinder></geometry>
+        <material>
+          <ambient>0.0 0.0 0.8 1</ambient>
+          <diffuse>0.0 0.0 0.9 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.125</radius><length>0.15</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Basket B (non-recyclable — Black) ────────────────────────────── -->
+    <link name="basket_b">
+      <pose>1.5 -0.5 -0.5 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.125</radius><length>0.15</length></cylinder></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.125</radius><length>0.15</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!--
+    ============================================================
+    TODO: OctagonSurfacePlugin + TrashSortPlugin
+    ============================================================
+    <plugin filename="libOctagonSurfacePlugin.so"
+            name="robosub_tasks::OctagonSurfacePlugin">
+      <octagon_center>0 0 0</octagon_center>
+      <octagon_radius>0.75</octagon_radius>
+      <surface_z_threshold>-0.10</surface_z_threshold>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic>/robosub/task5/surfaced_in_octagon</topic>
+      </ros>
+      <score>15</score>
+    </plugin>
+
+    <plugin filename="libTrashSortPlugin.so"
+            name="robosub_tasks::TrashSortPlugin">
+      <basket_a_pose>1.5 0.5 -0.5</basket_a_pose>
+      <basket_a_type>recyclable</basket_a_type>
+      <basket_b_pose>1.5 -0.5 -0.5</basket_b_pose>
+      <basket_b_type>non_recyclable</basket_b_type>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic_basket_a>/robosub/task5/item_in_basket_a</topic_basket_a>
+        <topic_basket_b>/robosub/task5/item_in_basket_b</topic_basket_b>
+      </ros>
+      <score_retrieve>5</score_retrieve>
+      <score_correct>5</score_correct>
+      <score_all_bonus>10</score_all_bonus>
+    </plugin>
+    ============================================================
+    -->
+
+  </model>
+</sdf>

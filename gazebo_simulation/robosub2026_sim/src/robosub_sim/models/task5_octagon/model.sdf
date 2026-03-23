@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Octagon surfacing platform — 8 sides, ~2.4 m across, at the water surface.
+       Built from 8 box segments arranged in an octagon ring. -->
+  <model name="task5_octagon">
+    <static>true</static>
+
+    <!-- Octagon segments: 8 beams forming the ring.
+         Octagon with circumradius 1.2 m → side length ~0.917 m
+         Each beam: 0.917 m long, 0.1 m wide, 0.08 m tall
+         Centres at radius 1.15 m, spaced 45° apart -->
+
+    <!-- Segment 0 (0°) -->
+    <link name="seg0">
+      <pose>1.15 0 0 0 0 0</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 1 (45°) -->
+    <link name="seg1">
+      <pose>0.813 0.813 0 0 0 0.7854</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 2 (90°) -->
+    <link name="seg2">
+      <pose>0 1.15 0 0 0 1.5708</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 3 (135°) -->
+    <link name="seg3">
+      <pose>-0.813 0.813 0 0 0 2.3562</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 4 (180°) -->
+    <link name="seg4">
+      <pose>-1.15 0 0 0 0 3.1416</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 5 (225°) -->
+    <link name="seg5">
+      <pose>-0.813 -0.813 0 0 0 3.9270</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 6 (270°) -->
+    <link name="seg6">
+      <pose>0 -1.15 0 0 0 4.7124</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+    <!-- Segment 7 (315°) -->
+    <link name="seg7">
+      <pose>0.813 -0.813 0 0 0 5.4978</pose>
+      <visual name="vis"><geometry><box><size>0.1 0.92 0.08</size></box></geometry>
+        <material><ambient>0.9 0.15 0.0 1</ambient><diffuse>1.0 0.2 0.0 1</diffuse></material>
+      </visual>
+      <collision name="col"><geometry><box><size>0.1 0.92 0.08</size></box></geometry></collision>
+    </link>
+
+  </model>
+</sdf>

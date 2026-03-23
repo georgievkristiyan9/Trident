@@ -1,0 +1,3 @@
+# Placeholder — place BlueROV2 mesh files here (.dae / .stl)
+# Meshes are not included by default to keep the repo small.
+# Download from: https://github.com/Zeki411/bluerov2_gazebo_ros2/tree/main/meshes

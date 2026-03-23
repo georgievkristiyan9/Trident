@@ -1,0 +1,19 @@
+# single_gate.yaml
+# Single task mission for gate development
+
+mission:
+  name: "Gate Task Only"
+  description: "Isolated gate navigation for testing"
+  time_limit_sec: 300.0
+
+  tasks:
+    - name: gate
+      position:
+        x: 5.0
+        y: 7.5
+        z: -1.5
+      width: 3.0
+      height: 2.0
+      yaw_deg: 0.0
+      time_bonus_threshold_sec: 20.0
+      timeout_sec: 120.0

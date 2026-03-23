@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- RoboSub 2025 Pre-Qualification Vertical Marker
+       Spec: vertical marker 33 ft (10 m) beyond gate, floor to surface
+       Pool depth: 4.877 m → pole height = 4.877 m, centred at z = -2.4385 -->
+  <model name="prequal_marker">
+    <static>true</static>
+
+    <!-- Main pole — bright orange, floor to surface -->
+    <link name="pole">
+      <pose>0 0 -2.4385 0 0 0</pose>
+      <visual name="vis">
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>4.877</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>1.0 0.3 0.0 1</ambient>
+          <diffuse>1.0 0.4 0.0 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>4.877</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Base weight on pool floor -->
+    <link name="base">
+      <pose>0 0 -4.827 0 0 0</pose>
+      <visual name="vis">
+        <geometry>
+          <cylinder>
+            <radius>0.2</radius>
+            <length>0.1</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+  </model>
+</sdf>

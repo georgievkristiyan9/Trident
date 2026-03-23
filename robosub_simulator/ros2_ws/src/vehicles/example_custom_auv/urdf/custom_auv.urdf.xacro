@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<!--
+  example_custom_auv.urdf.xacro
+
+  EXAMPLE: How to add your own AUV to the RoboSub simulator.
+
+  This demonstrates a simple torpedo-shaped AUV with:
+    - Cylindrical main body
+    - 4 horizontal + 2 vertical thrusters
+    - Same sensor suite as BlueROV2
+
+  To add YOUR vehicle:
+  1. Copy this package (example_custom_auv) to a new package named <your_vehicle>
+  2. Edit urdf/<your_vehicle>.urdf.xacro with your geometry
+  3. Edit config/thrusters.yaml with your thruster layout
+  4. Edit config/sensors.yaml with your sensor configuration
+  5. Edit config/vehicle_config.yaml with your vehicle properties
+  6. Launch with: ros2 launch robosub_simulator start_simulation.launch.py vehicle:=<your_vehicle>
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="custom_auv">
+
+  <xacro:arg name="robot_namespace" default="custom_auv"/>
+
+  <!-- ================================================================== -->
+  <!--  Body Properties                                                     -->
+  <!-- ================================================================== -->
+  <xacro:property name="mass"         value="15.0"/>
+  <xacro:property name="body_radius"  value="0.15"/>
+  <xacro:property name="body_length"  value="1.0"/>
+
+  <xacro:macro name="cylinder_inertia" params="m r l">
+    <inertia
+      ixx="${m*(3*r*r + l*l)/12.0}"
+      ixy="0" ixz="0"
+      iyy="${m*(3*r*r + l*l)/12.0}"
+      iyz="0"
+      izz="${m*r*r/2.0}"/>
+  </xacro:macro>
+
+  <!-- ================================================================== -->
+  <!--  Base Link (torpedo body)                                            -->
+  <!-- ================================================================== -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <cylinder radius="${body_radius}" length="${body_length}"/>
+      </geometry>
+      <origin rpy="${pi/2} 0 0"/>
+      <material name="grey">
+        <color rgba="0.5 0.5 0.5 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${body_radius}" length="${body_length}"/>
+      </geometry>
+      <origin rpy="${pi/2} 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${mass}"/>
+      <xacro:cylinder_inertia m="${mass}" r="${body_radius}" l="${body_length}"/>
+    </inertial>
+  </link>
+
+  <!-- ================================================================== -->
+  <!--  Thrusters (4 horizontal + 2 vertical)                              -->
+  <!-- ================================================================== -->
+  <!-- Front-Right Thruster -->
+  <link name="t1_link"/>
+  <joint name="t1_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t1_link"/>
+    <origin xyz="0.35 -0.12 0.0" rpy="0 0 ${pi/4}"/>
+  </joint>
+
+  <!-- Front-Left Thruster -->
+  <link name="t2_link"/>
+  <joint name="t2_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t2_link"/>
+    <origin xyz="0.35 0.12 0.0" rpy="0 0 ${-pi/4}"/>
+  </joint>
+
+  <!-- Rear-Right Thruster -->
+  <link name="t3_link"/>
+  <joint name="t3_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t3_link"/>
+    <origin xyz="-0.35 -0.12 0.0" rpy="0 0 ${-pi/4}"/>
+  </joint>
+
+  <!-- Rear-Left Thruster -->
+  <link name="t4_link"/>
+  <joint name="t4_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t4_link"/>
+    <origin xyz="-0.35 0.12 0.0" rpy="0 0 ${pi/4}"/>
+  </joint>
+
+  <!-- Front Vertical Thruster -->
+  <link name="t5_link"/>
+  <joint name="t5_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t5_link"/>
+    <origin xyz="0.2 0.0 0.0" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <!-- Rear Vertical Thruster -->
+  <link name="t6_link"/>
+  <joint name="t6_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="t6_link"/>
+    <origin xyz="-0.2 0.0 0.0" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <!-- ================================================================== -->
+  <!--  Sensor Frames (same as BlueROV2 for compatibility)                 -->
+  <!-- ================================================================== -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="depth_sensor_link"/>
+  <joint name="depth_sensor_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="depth_sensor_link"/>
+    <origin xyz="${body_length/2 - 0.05} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="front_camera_link"/>
+  <joint name="front_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_camera_link"/>
+    <origin xyz="${body_length/2} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="down_camera_link"/>
+  <joint name="down_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="down_camera_link"/>
+    <origin xyz="0 0 ${body_radius}" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+</robot>

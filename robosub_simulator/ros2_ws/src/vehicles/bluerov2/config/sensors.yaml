@@ -1,0 +1,95 @@
+# BlueROV2 Sensor Configuration
+
+vehicle_name: bluerov2
+
+sensors:
+  imu:
+    enabled: true
+    topic: "imu/data"
+    frame_id: "imu_link"
+    update_rate_hz: 200
+    noise:
+      gyro_stddev: 0.009          # rad/s
+      gyro_bias_mean: 0.00075
+      gyro_bias_stddev: 0.005
+      accel_stddev: 0.021         # m/s^2
+      accel_bias_mean: 0.05
+      accel_bias_stddev: 0.0075
+
+  depth:
+    enabled: true
+    topic: "depth"
+    frame_id: "depth_sensor_link"
+    update_rate_hz: 10
+    noise:
+      stddev: 0.005               # metres
+      resolution: 0.001
+    pressure_noise_pa: 0.5        # Pa (≈0.05mm water depth)
+
+  front_camera:
+    enabled: true
+    topic_image: "camera/front/image_raw"
+    topic_info:  "camera/front/camera_info"
+    frame_id: "front_camera_link"
+    update_rate_hz: 30
+    image_width: 640
+    image_height: 480
+    horizontal_fov_deg: 80.0
+    distortion_coefficients: [0.0, 0.0, 0.0, 0.0, 0.0]  # Ideal lens
+    # Underwater visual degradation
+    turbidity_enabled: true
+    turbidity_coefficient: 0.15   # Higher = murkier
+    color_shift:
+      red_attenuation:   0.05     # Red light attenuates fastest
+      green_attenuation: 0.02
+      blue_attenuation:  0.01
+    blur_enabled: true
+    blur_sigma: 1.2
+
+  down_camera:
+    enabled: true
+    topic_image: "camera/down/image_raw"
+    topic_info:  "camera/down/camera_info"
+    frame_id: "down_camera_link"
+    update_rate_hz: 30
+    image_width: 640
+    image_height: 480
+    horizontal_fov_deg: 80.0
+    distortion_coefficients: [0.0, 0.0, 0.0, 0.0, 0.0]
+    turbidity_enabled: true
+    turbidity_coefficient: 0.10
+    color_shift:
+      red_attenuation:   0.03
+      green_attenuation: 0.01
+      blue_attenuation:  0.005
+
+  pinger:
+    enabled: true
+    topic: "pinger/direction"
+    frame_id: "base_link"
+    update_rate_hz: 10
+    frequency_hz: 25000.0         # 25 kHz pinger
+    max_range_m: 50.0
+    noise:
+      direction_stddev_deg: 3.0   # Angular noise on direction estimate
+      range_stddev_m: 0.5
+      snr_threshold_db: 10.0      # Minimum SNR for valid detection
+
+  dvl:
+    enabled: false                # Disabled by default, enable via launch arg
+    topic: "dvl/velocity"
+    frame_id: "dvl_link"
+    update_rate_hz: 8
+    noise:
+      velocity_stddev: 0.003      # m/s
+      altitude_stddev: 0.02       # m
+
+  sonar:
+    enabled: false                # Disabled by default
+    topic: "sonar/scan"
+    frame_id: "sonar_link"
+    update_rate_hz: 10
+    min_range_m: 0.3
+    max_range_m: 10.0
+    angular_resolution_deg: 1.0
+    noise_stddev: 0.02

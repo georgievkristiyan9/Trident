@@ -1,0 +1,359 @@
+<?xml version="1.0"?>
+<!--
+  competition_pool.scn
+  Stonefish underwater physics scenario for RoboSub competition pool.
+
+  Pool dimensions (standard RoboSub competition):
+    Length:  30.0 m
+    Width:   15.0 m
+    Depth:    5.0 m
+
+  Coordinate system: NED (North-East-Down)
+    X = North  (length of pool)
+    Y = East   (width of pool)
+    Z = Down   (depth, positive downward)
+
+  Water surface is at Z=0.
+-->
+<scenario>
+
+  <!-- Camera starts above pool looking down toward robot spawn at (1.5, 7.5, 1.0) NED -->
+  <rendering>
+    <camera xyz="1.5 7.5 -4.0" rpy="0.0 1.5708 0.0"/>
+  </rendering>
+
+  <!-- ================================================================== -->
+  <!--  Global Environment                                                  -->
+  <!-- ================================================================== -->
+  <environment>
+    <ned latitude="37.3382" longitude="-121.8863"/>
+
+    <!-- Sun position affects underwater lighting -->
+    <sun azimuth="45.0" elevation="60.0"/>
+
+    <ocean>
+      <!-- Freshwater pool: density ~1000. Competition pools are freshwater. -->
+      <water density="1000.0" jerlov="2"/>
+
+      <!-- Default: calm water (no current) -->
+      <current>
+        <uniform velocity="0.0 0.0 0.0"/>
+      </current>
+    </ocean>
+  </environment>
+
+  <!-- ================================================================== -->
+  <!--  Materials and Looks                                                 -->
+  <!-- ================================================================== -->
+  <materials>
+    <material name="Neutral"    density="1000.0" restitution="0.5"/>
+    <material name="Concrete"   density="2000.0" restitution="0.3"/>
+    <material name="Aluminium"  density="2710.0" restitution="0.7"/>
+    <material name="Fiberglass" density="1500.0" restitution="0.3"/>
+    <friction_table>
+      <friction material1="Neutral"    material2="Neutral"    static="0.5" dynamic="0.2"/>
+      <friction material1="Neutral"    material2="Concrete"   static="0.6" dynamic="0.4"/>
+      <friction material1="Neutral"    material2="Aluminium"  static="0.5" dynamic="0.2"/>
+      <friction material1="Neutral"    material2="Fiberglass" static="0.5" dynamic="0.2"/>
+      <friction material1="Concrete"   material2="Concrete"   static="0.8" dynamic="0.6"/>
+      <friction material1="Concrete"   material2="Aluminium"  static="0.6" dynamic="0.3"/>
+      <friction material1="Concrete"   material2="Fiberglass" static="0.6" dynamic="0.4"/>
+      <friction material1="Aluminium"  material2="Aluminium"  static="0.8" dynamic="0.5"/>
+      <friction material1="Aluminium"  material2="Fiberglass" static="0.5" dynamic="0.2"/>
+      <friction material1="Fiberglass" material2="Fiberglass" static="0.5" dynamic="0.2"/>
+    </friction_table>
+  </materials>
+
+  <looks>
+    <look name="pool_floor"
+          gray="0.6"
+          roughness="0.8"
+          metalness="0.0"/>
+
+    <look name="pool_wall"
+          gray="0.8"
+          roughness="0.7"
+          metalness="0.0"/>
+
+    <look name="gate_yellow"
+          rgb="0.9 0.9 0.1"
+          roughness="0.4"
+          metalness="0.0"/>
+
+    <look name="slalom_blue"
+          rgb="0.1 0.3 0.9"
+          roughness="0.4"
+          metalness="0.0"/>
+
+    <look name="slalom_orange"
+          rgb="0.9 0.5 0.1"
+          roughness="0.4"
+          metalness="0.0"/>
+
+    <look name="octagon_surface"
+          rgb="0.9 0.4 0.0"
+          roughness="0.3"
+          metalness="0.0"/>
+
+    <look name="vehicle_dark"
+          rgb="0.1 0.1 0.15"
+          roughness="0.6"
+          metalness="0.3"/>
+
+    <look name="thruster_blue"
+          rgb="0.0 0.3 0.8"
+          roughness="0.3"
+          metalness="0.5"/>
+  </looks>
+
+  <!-- ================================================================== -->
+  <!--  Static Pool Structure                                               -->
+  <!-- ================================================================== -->
+
+  <!-- Pool floor -->
+  <static name="pool_floor" type="box">
+    <world_transform rpy="0.0 0.0 0.0" xyz="15.0 7.5 5.05"/>
+    <dimensions xyz="30.0 15.0 0.1"/>
+    <material name="Concrete"/>
+    <look name="pool_floor"/>
+  </static>
+
+  <!-- Pool North wall -->
+  <static name="wall_north" type="box">
+    <world_transform rpy="0.0 0.0 0.0" xyz="30.05 7.5 2.5"/>
+    <dimensions xyz="0.1 15.0 5.0"/>
+    <material name="Concrete"/>
+    <look name="pool_wall"/>
+  </static>
+
+  <!-- Pool South wall -->
+  <static name="wall_south" type="box">
+    <world_transform rpy="0.0 0.0 0.0" xyz="-0.05 7.5 2.5"/>
+    <dimensions xyz="0.1 15.0 5.0"/>
+    <material name="Concrete"/>
+    <look name="pool_wall"/>
+  </static>
+
+  <!-- Pool East wall -->
+  <static name="wall_east" type="box">
+    <world_transform rpy="0.0 0.0 0.0" xyz="15.0 15.05 2.5"/>
+    <dimensions xyz="30.0 0.1 5.0"/>
+    <material name="Concrete"/>
+    <look name="pool_wall"/>
+  </static>
+
+  <!-- Pool West wall -->
+  <static name="wall_west" type="box">
+    <world_transform rpy="0.0 0.0 0.0" xyz="15.0 -0.05 2.5"/>
+    <dimensions xyz="30.0 0.1 5.0"/>
+    <material name="Concrete"/>
+    <look name="pool_wall"/>
+  </static>
+
+  <!-- ================================================================== -->
+  <!--  Start Gate (2 poles + crossbar)                                    -->
+  <!--  Located near south end: X=3.0, Y=7.5, facing north                -->
+  <!-- ================================================================== -->
+
+  <!-- Left pole -->
+  <static name="gate_pole_left" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="3.0 6.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Aluminium"/>
+    <look name="gate_yellow"/>
+  </static>
+
+  <!-- Right pole -->
+  <static name="gate_pole_right" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="3.0 9.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Aluminium"/>
+    <look name="gate_yellow"/>
+  </static>
+
+  <!-- Crossbar -->
+  <static name="gate_crossbar" type="cylinder">
+    <world_transform rpy="0.0 1.5708 0.0" xyz="3.0 7.5 0.1"/>
+    <dimensions radius="0.05" height="3.0"/>
+    <material name="Aluminium"/>
+    <look name="gate_yellow"/>
+  </static>
+
+  <!-- ================================================================== -->
+  <!--  Slalom Poles (6 poles, alternating Y positions)                    -->
+  <!--  Starts at X=7.0, spacing=2.0m                                     -->
+  <!-- ================================================================== -->
+
+  <static name="slalom_pole_1" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="7.0 9.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_blue"/>
+  </static>
+  <static name="slalom_pole_2" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="9.0 6.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_orange"/>
+  </static>
+  <static name="slalom_pole_3" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="11.0 9.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_blue"/>
+  </static>
+  <static name="slalom_pole_4" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="13.0 6.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_orange"/>
+  </static>
+  <static name="slalom_pole_5" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="15.0 9.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_blue"/>
+  </static>
+  <static name="slalom_pole_6" type="cylinder">
+    <world_transform rpy="0.0 0.0 0.0" xyz="17.0 6.0 2.5"/>
+    <dimensions radius="0.05" height="5.0"/>
+    <material name="Fiberglass"/>
+    <look name="slalom_orange"/>
+  </static>
+
+  <!-- ================================================================== -->
+  <!--  Octagon Platform (at surface, X=25, Y=7.5)                        -->
+  <!-- ================================================================== -->
+
+  <static name="octagon_platform" type="box">
+    <world_transform rpy="0.0 0.0 0.7854" xyz="25.0 7.5 0.01"/>
+    <dimensions xyz="3.5 3.5 0.02"/>
+    <material name="Neutral"/>
+    <look name="octagon_surface"/>
+  </static>
+
+  <!-- ================================================================== -->
+  <!--  BlueROV2 Robot                                                     -->
+  <!-- ================================================================== -->
+  <robot name="bluerov2" fixed="false" self_collisions="false">
+    <base_link name="base_link" type="box" physics="submerged">
+      <dimensions xyz="0.457 0.338 0.254"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <material name="Neutral"/>
+      <inertial>
+        <mass value="11.5"/>
+        <origin xyz="0.0 0.0 0.0"/>
+        <inertia ixx="0.20" ixy="0.0" ixz="0.0"
+                 iyy="0.30" iyz="0.0"
+                 izz="0.35"/>
+      </inertial>
+      <hydrodynamics>
+        <added_mass>2.0 3.0 5.0 0.1 0.1 0.5</added_mass>
+        <linear_damping>11.0 15.0 40.0 1.0 1.0 3.0</linear_damping>
+        <quadratic_damping>2.0 3.0 8.0 0.1 0.1 0.5</quadratic_damping>
+      </hydrodynamics>
+      <volume value="0.01134"/>
+      <buoyancy_center xyz="0.0 0.0 -0.025"/>
+      <look name="vehicle_dark"/>
+    </base_link>
+
+    <!-- Vehicle world spawn position -->
+    <world_transform xyz="1.5 7.5 1.0" rpy="0.0 0.0 0.0"/>
+
+    <!-- Publish world_ned -> bluerov2/base_link on /tf -->
+    <ros_base_link_transform publish="true"/>
+
+    <!-- ---- Thrusters ---- -->
+    <!-- T1: Front-Left Horizontal (45° angle) -->
+    <thruster name="thruster1" attached_to="base_link">
+      <origin xyz="0.140 0.100 0.0" rpy="0.0 0.0 -0.7854"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="0"/>
+    </thruster>
+
+    <!-- T2: Front-Right Horizontal -->
+    <thruster name="thruster2" attached_to="base_link">
+      <origin xyz="0.140 -0.100 0.0" rpy="0.0 0.0 0.7854"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="1"/>
+    </thruster>
+
+    <!-- T3: Rear-Right Horizontal -->
+    <thruster name="thruster3" attached_to="base_link">
+      <origin xyz="-0.140 -0.100 0.0" rpy="0.0 0.0 -0.7854"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="2"/>
+    </thruster>
+
+    <!-- T4: Rear-Left Horizontal -->
+    <thruster name="thruster4" attached_to="base_link">
+      <origin xyz="-0.140 0.100 0.0" rpy="0.0 0.0 0.7854"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="3"/>
+    </thruster>
+
+    <!-- T5: Front Vertical -->
+    <thruster name="thruster5" attached_to="base_link">
+      <origin xyz="0.120 0.218 0.077" rpy="0.0 1.5708 0.0"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="4"/>
+    </thruster>
+
+    <!-- T6: Rear Vertical -->
+    <thruster name="thruster6" attached_to="base_link">
+      <origin xyz="-0.120 -0.218 0.077" rpy="0.0 1.5708 0.0"/>
+      <specs thrust_coeff="0.0245" torque_coeff="0.0012"
+             max_rpm="3600.0" propeller_diameter="0.076"/>
+      <ros_subscriber topic="/bluerov2/thruster_commands" index="5"/>
+    </thruster>
+
+    <!-- ---- Sensors ---- -->
+
+    <!-- IMU -->
+    <sensor name="imu" type="imu" rate="200.0">
+      <link name="base_link"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <noise>
+        <angular_velocity stddev="0.009" bias="0.00075"/>
+        <linear_acceleration stddev="0.021" bias="0.05"/>
+      </noise>
+      <ros_publisher topic="/bluerov2/imu/data"/>
+    </sensor>
+
+    <!-- Pressure/Depth Sensor -->
+    <sensor name="pressure" type="pressure" rate="10.0">
+      <link name="base_link"/>
+      <origin xyz="0.228 0.0 0.127" rpy="0.0 0.0 0.0"/>
+      <noise stddev="0.005"/>
+      <ros_publisher topic="/bluerov2/depth"/>
+    </sensor>
+
+    <!-- Odometry (ground truth for autonomy testing) -->
+    <sensor name="odometry" type="odometry" rate="50.0">
+      <link name="base_link"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+      <ros_publisher topic="/bluerov2/odom"/>
+    </sensor>
+
+    <!-- Cameras disabled: color_camera requires GPU renderer (stonefish_simulator_nogpu does not support it) -->
+
+  </robot>
+
+  <!-- ================================================================== -->
+  <!--  Acoustic Pinger (at X=22, Y=10, Z=2 depth)                        -->
+  <!-- ================================================================== -->
+  <!-- Represented as a visual-only static object;
+       pinger acoustic simulation is handled by PingerTask node -->
+  <static name="acoustic_pinger" type="sphere">
+    <world_transform rpy="0.0 0.0 0.0" xyz="22.0 10.0 2.0"/>
+    <dimensions radius="0.05"/>
+    <material name="Neutral"/>
+    <look name="slalom_blue"/>
+  </static>
+
+</scenario>

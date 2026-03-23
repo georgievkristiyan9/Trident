@@ -1,0 +1,168 @@
+# =============================================================================
+# RoboSub 2026 Simulation — docker-compose
+# =============================================================================
+# Services
+# --------
+#   sim            : Main Gazebo + ROS 2 container with full GPU access.
+#                    Runs Gazebo Garden, spawns the AUV, starts MAVROS, and
+#                    bridges all Gazebo topics to ROS 2.
+#
+#   ardupilot_sitl : ArduSub Software-In-The-Loop flight controller.
+#                    Runs as a separate container; communicates with the sim
+#                    container via MAVLink UDP over the internal Docker network.
+#
+# Networks
+# --------
+#   robosub_net    : Internal bridge network shared by both services so they
+#                    can address each other by service name (e.g. ardupilot_sitl).
+#
+# Usage
+# -----
+#   ./scripts/run.sh          # recommended — sets all WSL2/GPU env vars first
+#   docker-compose up         # manual, requires DISPLAY etc. already exported
+#   docker-compose up sim     # start only the sim container
+# =============================================================================
+
+# ─── Shared GPU device configuration (reused by both services via extension) ─
+x-gpu-common: &gpu-common
+  runtime: nvidia
+  environment:
+    - NVIDIA_VISIBLE_DEVICES=all
+    - NVIDIA_DRIVER_CAPABILITIES=all
+
+# ─── Shared network alias (both containers see each other by service name) ────
+networks:
+  robosub_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+# =============================================================================
+services:
+
+  # ── Main simulation container ───────────────────────────────────────────────
+  sim:
+    <<: *gpu-common
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: robosub2026_sim:latest
+    container_name: robosub_sim
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '8'
+          memory: 8G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, video, display, utility, graphics]
+
+    # Port mappings
+    # 14550 : MAVLink UDP — MAVROS connects here from inside the container
+    # 14555 : MAVLink UDP secondary (e.g. QGroundControl on host)
+    # 5760  : ArduSub SITL TCP (exposed to host for debugging)
+    ports:
+      - "14550:14550/udp"
+      - "14555:14555/udp"
+      - "5760:5760/tcp"
+
+    environment:
+      # Display forwarding — value comes from the host shell (see run.sh)
+      - DISPLAY=${DISPLAY}
+      # Launch command — set by run.sh (includes task, headless flags, etc.)
+      - SIM_LAUNCH_COMMAND=${SIM_LAUNCH_COMMAND:-ros2 launch robosub_sim sim.launch.py}
+      # ARDUSUB_SITL_HOST intentionally not set — MAVROS only starts when SITL is running.
+      # Uncomment below (and start the sitl profile) to enable ArduSub SITL:
+      # - ARDUSUB_SITL_HOST=ardupilot_sitl
+      # - ARDUSUB_SITL_PORT=5760
+      # ROS 2 domain isolation
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      # NVIDIA
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      # Force hardware OpenGL (no Mesa software fallback)
+      - LIBGL_ALWAYS_INDIRECT=0
+      # Gazebo
+      - GZ_SIM_RESOURCE_PATH=/workspace/install/bluerov2_gz/share/bluerov2_gz/models:/workspace/src/robosub_sim/models:/opt/ardupilot_gazebo/models
+      - GZ_SIM_SYSTEM_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/gz-sim-8/plugins:/opt/ardupilot_gazebo/build
+
+    volumes:
+      # X11 socket for Gazebo GUI
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # DRM/KMS device for hardware-accelerated OpenGL
+      # (Only present on Linux/WSL2 — comment out if running on Mac)
+      # - /dev/dri:/dev/dri
+      # Mount the src directory for live development (no rebuild needed for Python)
+      - ./src:/workspace/src:ro
+      # Persistent Gazebo config / logs
+      - robosub_gz_home:/root/.gz
+      - robosub_ros_log:/root/.ros
+
+    # SITL disabled until ArduSub SITL container is configured
+    # depends_on:
+    #   ardupilot_sitl:
+    #     condition: service_healthy
+
+    networks:
+      - robosub_net
+
+    # Default command: launch the full simulation
+    # SIM_LAUNCH_COMMAND is set by run.sh (includes task, gz_headless, etc.)
+    command: >
+      bash -c "${SIM_LAUNCH_COMMAND:-ros2 launch robosub_sim sim.launch.py}"
+
+  # ── ArduSub SITL container ──────────────────────────────────────────────────
+  # Not started by default — use: docker-compose --profile sitl up
+  ardupilot_sitl:
+    profiles: ["sitl"]
+    image: ardupilot/ardupilot-dev-chibios:latest
+    container_name: ardupilot_sitl
+
+    # Healthcheck: verify SITL TCP port is open
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 5760 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+    ports:
+      - "5760:5760/tcp"     # SITL MAVLink TCP
+      - "14550:14550/udp"   # MAVLink UDP to GCS
+
+    environment:
+      - ARDUPILOT_VEHICLE=ArduSub
+      - SITL_SPEEDUP=1
+
+    # Run ArduSub SITL with:
+    #   --model=JSON   — Gazebo Garden sends JSON physics state to SITL
+    #   --sim-address  — Gazebo is in the sim container on robosub_net
+    #   -I0            — instance 0 (first vehicle)
+    command: >
+      bash -c "
+        cd /ardupilot &&
+        Tools/autotest/sim_vehicle.py \
+          --vehicle=ArduSub \
+          --frame=vectored_6dof \
+          --model=JSON \
+          --sim-address=sim \
+          --out=udp:0.0.0.0:14550 \
+          --no-rebuild \
+          -I0
+      "
+
+    networks:
+      - robosub_net
+
+# ─── Named volumes ────────────────────────────────────────────────────────────
+volumes:
+  robosub_gz_home:
+    driver: local
+  robosub_ros_log:
+    driver: local

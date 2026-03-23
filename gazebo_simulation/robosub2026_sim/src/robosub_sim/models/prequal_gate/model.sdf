@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="prequal_gate">
+    <static>true</static>
+    <link name="gate_link">
+      <visual name="gate_visual">
+        <geometry>
+          <mesh>
+            <uri>model://prequal_gate/meshes/Robosubgate2025.obj</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+      </visual>
+      <collision name="gate_collision">
+        <geometry>
+          <mesh>
+            <uri>model://prequal_gate/meshes/Robosubgate2025.obj</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

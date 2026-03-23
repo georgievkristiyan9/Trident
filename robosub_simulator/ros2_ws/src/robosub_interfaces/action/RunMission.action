@@ -1,0 +1,16 @@
+# RunMission.action
+# Execute a full mission from start to finish
+
+string mission_config_path
+bool randomize_environment
+uint32 random_seed
+float32 time_limit_sec        # 0 = no limit (use mission config)
+---
+robosub_interfaces/Score final_score
+float32 total_time_sec
+string[] completed_tasks
+string completion_reason      # "success", "timeout", "failed", "aborted"
+---
+robosub_interfaces/MissionState current_state
+robosub_interfaces/Score current_score
+float32 elapsed_time_sec

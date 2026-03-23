@@ -1,0 +1,87 @@
+# robosub_2026.yaml
+# Full RoboSub 2026 competition mission configuration.
+# Tasks are executed in order. Vehicle advances to next task on completion OR timeout.
+
+mission:
+  name: "RoboSub 2026 Competition"
+  description: "Full competition run: gate, slalom, pinger, octagon, waypoints"
+  time_limit_sec: 1500.0    # 25 minute mission
+
+  tasks:
+
+    # -----------------------------------------------------------------------
+    # Task 1: Start Gate Navigation
+    # -----------------------------------------------------------------------
+    - name: gate
+      position:
+        x: 3.0
+        y: 7.5
+        z: -1.5            # Z in NED: negative = depth below surface
+      width: 3.0           # metres between pole centres
+      height: 2.0          # pole height above bottom
+      yaw_deg: 0.0         # Gate faces North (aligned with pool length)
+      time_bonus_threshold_sec: 25.0
+      timeout_sec: 90.0
+
+    # -----------------------------------------------------------------------
+    # Task 2: Slalom Navigation
+    # -----------------------------------------------------------------------
+    - name: slalom
+      start:
+        x: 7.0
+        y: 7.5
+      depth: -1.5
+      num_poles: 6
+      pole_spacing: 2.0    # metres between consecutive poles in X
+      pole_offset: 1.5     # Y deviation from centreline
+      time_bonus_threshold_sec: 60.0
+      timeout_sec: 180.0
+
+    # -----------------------------------------------------------------------
+    # Task 3: Acoustic Pinger Localization
+    # -----------------------------------------------------------------------
+    - name: pinger
+      position:
+        x: 22.0
+        y: 10.0
+        z: -2.0
+      frequency_hz: 25000.0
+      localization_radius_m: 2.0
+      hold_time_sec: 5.0
+      timeout_sec: 300.0
+
+    # -----------------------------------------------------------------------
+    # Task 4: Waypoint Navigation
+    # -----------------------------------------------------------------------
+    - name: waypoint
+      time_limit_sec: 120.0
+      waypoints:
+        - x: 20.0
+          y: 5.0
+          z: -1.5
+          radius_m: 0.5
+          hold_time_sec: 2.0
+          label: "WP1"
+        - x: 22.0
+          y: 8.0
+          z: -2.0
+          radius_m: 0.5
+          hold_time_sec: 2.0
+          label: "WP2"
+        - x: 24.0
+          y: 6.0
+          z: -1.5
+          radius_m: 0.5
+          hold_time_sec: 2.0
+          label: "WP3"
+
+    # -----------------------------------------------------------------------
+    # Task 5: Octagon Surface
+    # -----------------------------------------------------------------------
+    - name: octagon
+      position:
+        x: 25.0
+        y: 7.5
+      circumradius_m: 2.5
+      surface_threshold_m: 0.15
+      timeout_sec: 300.0

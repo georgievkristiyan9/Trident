@@ -1,0 +1,217 @@
+<?xml version="1.0"?>
+<!--
+  BlueROV2 Base Macro
+  Defines the main body, thruster frames, and sensor mounts.
+  All dimensions are in metres; masses in kilograms.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="bluerov2_base">
+
+  <!-- ================================================================== -->
+  <!--  Properties                                                          -->
+  <!-- ================================================================== -->
+  <xacro:property name="mass"          value="11.5"/>   <!-- kg, approximately neutrally buoyant -->
+  <xacro:property name="volume"        value="0.01134"/> <!-- m^3  -->
+  <xacro:property name="fluid_density" value="1025.0"/>  <!-- kg/m^3 seawater -->
+
+  <!-- Body dimensions (metres) -->
+  <xacro:property name="body_length"   value="0.457"/>
+  <xacro:property name="body_width"    value="0.338"/>
+  <xacro:property name="body_height"   value="0.254"/>
+
+  <!-- Thruster offsets -->
+  <xacro:property name="t_horiz_x"    value="0.140"/>
+  <xacro:property name="t_horiz_y"    value="0.100"/>
+  <xacro:property name="t_horiz_z"    value="0.0"/>
+  <xacro:property name="t_vert_x"     value="0.120"/>
+  <xacro:property name="t_vert_y"     value="0.218"/>
+  <xacro:property name="t_vert_z"     value="0.077"/>
+
+  <!-- Inertia helper macro (box) -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia
+      ixx="${m*(y*y+z*z)/12.0}"
+      ixy="0" ixz="0"
+      iyy="${m*(x*x+z*z)/12.0}"
+      iyz="0"
+      izz="${m*(x*x+y*y)/12.0}"/>
+  </xacro:macro>
+
+  <!-- ================================================================== -->
+  <!--  Base Link                                                           -->
+  <!-- ================================================================== -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="dark_grey">
+        <color rgba="0.2 0.2 0.2 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${mass}"/>
+      <xacro:box_inertia m="${mass}" x="${body_length}" y="${body_width}" z="${body_height}"/>
+    </inertial>
+  </link>
+
+  <!-- ================================================================== -->
+  <!--  Thruster Link Macro                                                 -->
+  <!-- ================================================================== -->
+  <xacro:macro name="thruster_link" params="name parent xyz rpy">
+    <link name="${name}_link">
+      <visual>
+        <geometry>
+          <cylinder radius="0.05" length="0.114"/>
+        </geometry>
+        <material name="blue">
+          <color rgba="0.0 0.3 0.8 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="0.05" length="0.114"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.344"/>
+        <inertia ixx="0.00019" ixy="0" ixz="0"
+                 iyy="0.00019" iyz="0" izz="0.00024"/>
+      </inertial>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!--
+    BlueROV2 Standard 6-Thruster Layout (viewed from above, NED convention):
+
+         [FRONT]
+     T1 /       \ T2     <- Horizontal, angled 45°
+        |  body  |
+     T4 \       / T3     <- Horizontal, angled -45°
+         [REAR]
+
+    T5: Front-left vertical
+    T6: Rear-right vertical
+
+    Each horizontal thruster is angled 45° inward so thrust vectors
+    can be combined for surge, sway, and yaw.
+  -->
+
+  <!-- Horizontal Thrusters -->
+  <xacro:thruster_link
+    name="thruster1"
+    parent="base_link"
+    xyz="${t_horiz_x} ${t_horiz_y} ${t_horiz_z}"
+    rpy="0 0 ${-pi/4}"/>
+
+  <xacro:thruster_link
+    name="thruster2"
+    parent="base_link"
+    xyz="${t_horiz_x} ${-t_horiz_y} ${t_horiz_z}"
+    rpy="0 0 ${pi/4}"/>
+
+  <xacro:thruster_link
+    name="thruster3"
+    parent="base_link"
+    xyz="${-t_horiz_x} ${-t_horiz_y} ${t_horiz_z}"
+    rpy="0 0 ${-pi/4}"/>
+
+  <xacro:thruster_link
+    name="thruster4"
+    parent="base_link"
+    xyz="${-t_horiz_x} ${t_horiz_y} ${t_horiz_z}"
+    rpy="0 0 ${pi/4}"/>
+
+  <!-- Vertical Thrusters -->
+  <xacro:thruster_link
+    name="thruster5"
+    parent="base_link"
+    xyz="${t_vert_x} ${t_vert_y} ${t_vert_z}"
+    rpy="0 ${pi/2} 0"/>
+
+  <xacro:thruster_link
+    name="thruster6"
+    parent="base_link"
+    xyz="${-t_vert_x} ${-t_vert_y} ${t_vert_z}"
+    rpy="0 ${pi/2} 0"/>
+
+  <!-- ================================================================== -->
+  <!--  Sensor Frames                                                       -->
+  <!-- ================================================================== -->
+
+  <!-- IMU -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Depth/Pressure Sensor -->
+  <link name="depth_sensor_link"/>
+  <joint name="depth_sensor_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="depth_sensor_link"/>
+    <origin xyz="${body_length/2 - 0.02} 0 ${-body_height/2}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Front Camera -->
+  <link name="front_camera_link">
+    <visual>
+      <geometry>
+        <box size="0.04 0.04 0.04"/>
+      </geometry>
+      <material name="lens_grey">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="front_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="front_camera_link"/>
+    <origin xyz="${body_length/2} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Downward Camera -->
+  <link name="down_camera_link">
+    <visual>
+      <geometry>
+        <box size="0.04 0.04 0.04"/>
+      </geometry>
+      <material name="lens_grey">
+        <color rgba="0.1 0.1 0.1 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="down_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="down_camera_link"/>
+    <origin xyz="0 0 ${-body_height/2}" rpy="0 ${pi/2} 0"/>
+  </joint>
+
+  <!-- DVL (Doppler Velocity Log) - optional -->
+  <link name="dvl_link"/>
+  <joint name="dvl_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="dvl_link"/>
+    <origin xyz="${-body_length/2 + 0.05} 0 ${-body_height/2}" rpy="0 ${pi} 0"/>
+  </joint>
+
+  <!-- Sonar -->
+  <link name="sonar_link"/>
+  <joint name="sonar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="sonar_link"/>
+    <origin xyz="${body_length/2} 0 0" rpy="0 0 0"/>
+  </joint>
+
+</robot>

@@ -1,0 +1,134 @@
+# =============================================================================
+# sim_params.yaml — Global simulation parameters
+# =============================================================================
+# All numeric values use SI units unless stated otherwise.
+# Change these values to tune the simulation without recompiling.
+# =============================================================================
+
+robosub_sim:
+  ros__parameters:
+
+    # ── World / environment ──────────────────────────────────────────────────
+    world:
+      # Path to the Gazebo world file, relative to the package share directory
+      file: worlds/robosub_pool.world
+
+      # Real-time factor — 1.0 = wall-clock time, <1.0 = slower than real time
+      # Useful for physics-heavy setups where RTF can't reach 1.0
+      real_time_factor: 1.0
+
+      # Physics solver step size in seconds.  Smaller = more accurate, slower.
+      physics_step_size: 0.001  # 1 kHz physics
+
+    # ── Water / fluid properties ─────────────────────────────────────────────
+    water:
+      # Fresh water: 1000 kg/m³.  Salt water: ~1025 kg/m³.
+      density: 1000.0           # kg/m³
+
+      # Gravitational acceleration (used by buoyancy calculations)
+      gravity: 9.81             # m/s²
+
+      # Kinematic viscosity (fresh water at 20 °C)
+      viscosity: 1.002e-6       # m²/s
+
+      # Water surface elevation (world Z coordinate)
+      surface_z: 0.0            # m
+
+      # Pool floor elevation
+      floor_z: -4.877           # m  (= 16 ft)
+
+    # ── Current ─────────────────────────────────────────────────────────────
+    current:
+      # Mean current velocity vector in the world frame (m/s)
+      mean_velocity:
+        x: 0.1                  # m/s — mild +X current (configurable)
+        y: 0.0
+        z: 0.0
+
+      # Gaussian noise standard deviation added to current each timestep
+      noise_std:
+        x: 0.01                 # m/s
+        y: 0.005
+        z: 0.0
+
+      # Set to false to disable current entirely during testing
+      enabled: true
+
+    # ── Acoustic pinger ──────────────────────────────────────────────────────
+    pinger:
+      # ROS 2 topic for pinger detections
+      topic: /auv/pinger/range_bearing
+
+      # Simulated pinger position in the world frame
+      position:
+        x: 5.0                  # m
+        y: 0.0
+        z: -2.5                 # m
+
+      # Frequency of pinger detections (Hz)
+      frequency: 25.0           # kHz (informational — not used by the plugin)
+      update_rate: 10.0         # Hz  (how often range/bearing is published)
+
+      # Gaussian noise on range measurement
+      range_noise_std: 0.05     # m
+
+    # ── Camera parameters ────────────────────────────────────────────────────
+    camera:
+      front:
+        width: 1280             # pixels
+        height: 720             # pixels
+        fps: 60
+        fov_deg: 80.0           # horizontal field of view
+        topic: /auv/camera/front/image_raw
+        info_topic: /auv/camera/front/camera_info
+
+      down:
+        width: 640
+        height: 480
+        fps: 30
+        fov_deg: 90.0
+        topic: /auv/camera/down/image_raw
+        info_topic: /auv/camera/down/camera_info
+
+    # ── DVL (Doppler Velocity Log) ────────────────────────────────────────────
+    dvl:
+      topic: /auv/dvl/velocity
+      update_rate: 8.0          # Hz
+      noise_std: 0.02           # m/s
+
+    # ── IMU ──────────────────────────────────────────────────────────────────
+    imu:
+      topic: /auv/imu
+      update_rate: 200.0        # Hz
+
+    # ── Depth / pressure sensor ───────────────────────────────────────────────
+    depth:
+      topic: /auv/pressure
+      update_rate: 50.0         # Hz
+
+    # ── Sonar ────────────────────────────────────────────────────────────────
+    sonar:
+      topic: /auv/sonar/range
+      update_rate: 10.0         # Hz
+      max_range: 30.0           # m
+      min_range: 0.1            # m
+      fov_deg: 10.0             # beam width
+
+    # ── MAVROS / MAVLink connection ───────────────────────────────────────────
+    mavros:
+      # FCU URL format: tcp://<host>:<port> or udp://<host>:<port>
+      # Inside docker-compose, ardupilot_sitl is the service name.
+      fcu_url: "tcp://ardupilot_sitl:5760"
+      gcs_url: "udp://@localhost:14550"
+      system_id: 1
+      component_id: 1
+
+    # ── Spawn pose defaults ────────────────────────────────────────────────────
+    # These are overridden by vehicle_config.yaml per-vehicle settings.
+    default_spawn_pose:
+      x: 0.0
+      y: 0.0
+      z: -0.5                   # slightly submerged at start
+      roll: 0.0
+      pitch: 0.0
+      yaw: 0.0

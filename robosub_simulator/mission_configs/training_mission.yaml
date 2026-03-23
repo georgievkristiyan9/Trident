@@ -1,0 +1,64 @@
+# training_mission.yaml
+# Simplified mission for autonomy development and ML training.
+# Uses shorter timeouts and relaxed geometry for faster iteration.
+
+mission:
+  name: "Training Mission (Development)"
+  description: "Reduced-scope mission for algorithm development"
+  time_limit_sec: 600.0
+
+  # Domain randomization settings for this mission
+  randomization:
+    enabled: true
+    auto_episode_reset: true
+    episode_duration_sec: 120.0
+
+    turbidity:
+      min: 0.05
+      max: 0.35
+
+    water_current:
+      max_speed_ms: 0.2
+
+    object_position_noise:
+      gate_xy_stddev_m: 0.3
+      slalom_y_stddev_m: 0.2
+      pinger_xy_stddev_m: 1.5
+
+    lighting:
+      intensity_min: 0.4
+      intensity_max: 1.0
+
+  tasks:
+
+    - name: gate
+      position:
+        x: 3.0
+        y: 7.5
+        z: -1.5
+      width: 3.5          # Wider gate = easier
+      height: 2.0
+      yaw_deg: 0.0
+      time_bonus_threshold_sec: 20.0
+      timeout_sec: 120.0
+
+    - name: slalom
+      start:
+        x: 7.0
+        y: 7.5
+      depth: -1.5
+      num_poles: 4        # Fewer poles = faster episode
+      pole_spacing: 2.5
+      pole_offset: 1.5
+      time_bonus_threshold_sec: 45.0
+      timeout_sec: 120.0
+
+    - name: waypoint
+      time_limit_sec: 90.0
+      waypoints:
+        - x: 15.0
+          y: 7.5
+          z: -1.5
+          radius_m: 0.8
+          hold_time_sec: 1.0
+          label: "Target"

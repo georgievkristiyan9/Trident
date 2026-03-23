@@ -1,0 +1,11 @@
+# SetMission.srv
+# Load a mission configuration file
+
+string mission_config_path    # Absolute or package-relative path to YAML
+bool reset_score              # Reset scoring system before loading
+---
+bool success
+string message
+string mission_name
+uint8 task_count
+string[] task_names

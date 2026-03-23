@@ -1,0 +1,180 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Task 4 — Tagging (Torpedo Board)   RoboSub 2026
+  ============================================================================
+  Description:
+    The AUV must fire torpedoes through two circular openings in a board.
+    The board is mounted vertically, perpendicular to the AUV's approach.
+    Openings represent "tagging" marine animals.
+
+  Dimensions (2026 RoboSub Handbook):
+    Board dimensions  : 1.2 m wide × 0.9 m tall
+    Opening diameter  : 0.24 m (large) and 0.16 m (small)
+    Board thickness   : 0.02 m
+    Board color       : Black with white ring markers around holes
+    Mount height      : Board top at ~1.5 m depth
+
+  Torpedoes (fired by AUV):
+    Diameter          : ~0.03 m
+    Length            : ~0.15 m
+    Speed             : ~2-4 m/s
+
+  Scoring:
+    Torpedo through large opening  : 10 pts
+    Torpedo through small opening  : 15 pts
+    Both torpedoes through         : +5 pts bonus
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Replace box/cylinder geometry with proper torpedo board mesh (.dae)
+  [ ] Add white ring textures around the two openings
+  [ ] Add animal images on the board panels (per 2026 handbook)
+  [ ] Create torpedo.sdf — a spawnable torpedo entity with:
+        - Cylinder shape ~0.03m radius, 0.15m length
+        - Moderate forward velocity on spawn
+        - Short lifetime (despawn after 5s)
+  [ ] Implement TorpedoBoardPlugin:
+        - Detects torpedo passing through each opening (ContactSensor ring)
+        - Publishes /robosub/task4/opening_N_hit (N=1,2, std_msgs/Bool)
+        - Awards points via /robosub/score service
+  [ ] Integrate with torpedo_launcher mechanism on custom AUV
+  [ ] Add "torpedo_reload" service for multiple shot attempts
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="task4_torpedoes">
+    <static>true</static>
+
+    <!-- ── Board frame ──────────────────────────────────────────────────── -->
+    <!-- Left panel (left of large opening) -->
+    <link name="panel_left">
+      <pose>0 -0.48 0 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Centre panel (between the two openings) -->
+    <link name="panel_centre">
+      <pose>0 0.12 0 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Right panel (right of small opening) -->
+    <link name="panel_right">
+      <pose>0 0.48 0 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.02 0.24 0.90</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Top bar -->
+    <link name="top_bar">
+      <pose>0 0 0.44 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 1.20 0.02</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.02 1.20 0.02</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- Bottom bar -->
+    <link name="bottom_bar">
+      <pose>0 0 -0.44 0 0 0</pose>
+      <visual name="vis">
+        <geometry><box><size>0.02 1.20 0.02</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><box><size>0.02 1.20 0.02</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Opening rings (visual only — TODO: add trigger volumes) ──────── -->
+    <!-- Large opening ring (diameter 0.24 m) — left side of board -->
+    <link name="opening_large_ring">
+      <pose>0.01 -0.24 0 0 1.5708 0</pose>
+      <visual name="vis">
+        <geometry>
+          <!-- Ring approximated as thin torus-like cylinder — TODO: use mesh -->
+          <cylinder><radius>0.120</radius><length>0.01</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.9 0.9 0.9 1</ambient>
+          <diffuse>1.0 1.0 1.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!-- Small opening ring (diameter 0.16 m) — right side of board -->
+    <link name="opening_small_ring">
+      <pose>0.01 0.32 0 0 1.5708 0</pose>
+      <visual name="vis">
+        <geometry>
+          <cylinder><radius>0.080</radius><length>0.01</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.9 0.9 0.9 1</ambient>
+          <diffuse>1.0 1.0 1.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!--
+    ============================================================
+    TODO: TorpedoBoardPlugin
+    ============================================================
+    <plugin filename="libTorpedoBoardPlugin.so"
+            name="robosub_tasks::TorpedoBoardPlugin">
+      <opening_large_center>0 -0.24 0</opening_large_center>
+      <opening_large_radius>0.120</opening_large_radius>
+      <opening_small_center>0  0.32 0</opening_small_center>
+      <opening_small_radius>0.080</opening_small_radius>
+      <board_normal>1 0 0</board_normal>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic_large>/robosub/task4/large_opening_hit</topic_large>
+        <topic_small>/robosub/task4/small_opening_hit</topic_small>
+      </ros>
+      <score_large>10</score_large>
+      <score_small>15</score_small>
+      <score_both_bonus>5</score_both_bonus>
+    </plugin>
+    ============================================================
+    -->
+
+  </model>
+</sdf>

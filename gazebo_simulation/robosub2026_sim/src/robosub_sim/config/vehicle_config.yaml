@@ -1,0 +1,124 @@
+# =============================================================================
+# vehicle_config.yaml — AUV selection and per-vehicle parameters
+# =============================================================================
+# Change 'active_vehicle' to switch which AUV is spawned.
+# The sim.launch.py reads this file and passes the correct arguments to
+# spawn_vehicle.py and MAVROS.
+#
+# Options for active_vehicle:
+#   bluerov2    — BlueROV2 Heavy (6-thruster) placeholder vehicle
+#   custom_auv  — Your custom competition AUV (see models/custom_auv/README.md)
+# =============================================================================
+
+# ── Active vehicle selection ──────────────────────────────────────────────────
+active_vehicle: bluerov2
+
+# =============================================================================
+vehicles:
+
+  # ── BlueROV2 ----------------------------------------------------------------
+  bluerov2:
+    # Absolute path to the bluerov2_gz SDF (generated during colcon build)
+    urdf: /workspace/install/bluerov2_gz/share/bluerov2_gz/models/bluerov2/model.sdf
+
+    # Name given to the model inside Gazebo (used as the ROS 2 namespace root)
+    model_name: bluerov2
+
+    # ROS 2 namespace prefix for all AUV topics
+    # All topics will appear as /auv/<sensor_name>
+    ros_namespace: auv
+
+    # Where the vehicle is placed in the world at simulation start
+    spawn_pose:
+      x: 0.0        # m — centre of start zone (pool coordinates)
+      y: 0.0        # m
+      z: -0.5       # m — just below the surface
+      roll: 0.0     # rad
+      pitch: 0.0    # rad
+      yaw: 0.0      # rad — pointing in +X direction (towards first gate)
+
+    # MAVLink port the ArduSub SITL listens on (TCP)
+    mavlink_port: 5760
+
+    # Thruster configuration (informational — actual limits set in URDF)
+    thrusters:
+      count: 6
+      # Layout: 4 horizontal (vectored at ±45°) + 2 vertical
+      layout: vectored_6dof
+      # Maximum thrust per thruster in Newtons
+      max_thrust_n: 40.0
+
+    # Physical properties
+    physics:
+      # Total mass in air (kg)
+      mass: 11.5
+      # Displaced water volume (m³) — slightly > mass/density for positive buoyancy
+      volume: 0.01190
+      water_density: 1000.0
+      # Net buoyant force: (volume * density * g) - (mass * g) should be > 0
+      # ~0.01190 * 1000 * 9.81 - 11.5 * 9.81 = 116.7 - 112.8 ≈ 3.9 N upward
+
+    # Mechanisms available on this vehicle
+    # (bluerov2 has no torpedo/arm/dropper by default)
+    mechanisms:
+      torpedo_launcher: false
+      robotic_arm: false
+      marker_dropper: false
+
+  # ── Custom AUV --------------------------------------------------------------
+  # To use your custom vehicle:
+  #   1. Set active_vehicle: custom_auv above
+  #   2. Place your URDF/xacro at models/custom_auv/auv.urdf.xacro
+  #   3. Update the parameters below to match your vehicle
+  #   4. Read models/custom_auv/README.md for joint/link naming requirements
+  custom_auv:
+    urdf: models/custom_auv/auv.urdf.xacro
+
+    model_name: custom_auv
+
+    ros_namespace: auv     # keep same namespace — topic names stay consistent
+
+    spawn_pose:
+      x: 0.0
+      y: 0.0
+      z: -0.5
+      roll: 0.0
+      pitch: 0.0
+      yaw: 0.0
+
+    mavlink_port: 5760
+
+    thrusters:
+      count: 8              # update to match your vehicle
+      layout: custom
+      max_thrust_n: 40.0
+
+    physics:
+      mass: 15.0            # update to match your vehicle
+      volume: 0.01550
+      water_density: 1000.0
+
+    # Enable the mechanisms your custom AUV has.
+    # Enabling a mechanism loads the corresponding Gazebo plugin.
+    mechanisms:
+      torpedo_launcher: true    # Loads TorpedoPlugin — fires on ROS 2 service call
+      robotic_arm: true         # Loads ArmController — joints exposed via ros2_control
+      marker_dropper: true      # Loads MarkerDropPlugin — drops on service call
+
+# =============================================================================
+# Mechanism plugin details (for reference)
+# =============================================================================
+# torpedo_launcher:
+#   Service: /auv/torpedo/fire  (std_srvs/Trigger)
+#   Topic:   /auv/torpedo/state (std_msgs/String — READY / FIRED / EMPTY)
+#   Config:  max_count: 2 (two torpedo slots)
+#
+# robotic_arm:
+#   Joints:  arm_joint_1, arm_joint_2 (defined in your URDF)
+#   Control: ros2_control JointTrajectoryController
+#   Topic:   /auv/arm/joint_trajectory
+#
+# marker_dropper:
+#   Service: /auv/marker/drop  (std_srvs/Trigger)
+#   Topic:   /auv/marker/state (std_msgs/Int32 — markers remaining)
+#   Config:  max_count: 4

@@ -1,0 +1,16 @@
+# Default slalom task configuration
+slalom:
+  start:
+    x: 7.0
+    y: 7.5
+  depth: -1.5
+  num_poles: 6
+  pole_spacing: 2.0
+  pole_offset: 1.5
+  pole_height: 2.0
+  pole_radius: 0.05
+  time_bonus_threshold_sec: 60.0
+  timeout_sec: 180.0
+  points_per_pole: 15
+  wrong_side_penalty: 10
+  collision_penalty: 15

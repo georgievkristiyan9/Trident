@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Orange path marker on pool floor.
+       Approximated as a tapered arrow shape using two boxes.
+       The narrow end points toward the next task.
+       Place with yaw rotation to aim toward the next task. -->
+  <model name="path_marker">
+    <static>true</static>
+
+    <!-- Main body (wide end) -->
+    <link name="body">
+      <pose>-0.15 0 0.003 0 0 0</pose>
+      <visual name="vis">
+        <geometry>
+          <box><size>0.9 0.6 0.005</size></box>
+        </geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!-- Arrow tip (narrow end, points forward +X) -->
+    <link name="tip">
+      <pose>0.55 0 0.003 0 0 0</pose>
+      <visual name="vis">
+        <geometry>
+          <box><size>0.3 0.25 0.005</size></box>
+        </geometry>
+        <material>
+          <ambient>1.0 0.45 0.0 1</ambient>
+          <diffuse>1.0 0.50 0.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+  </model>
+</sdf>

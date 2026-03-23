@@ -1,0 +1,61 @@
+# Custom AUV Thruster Configuration
+# 6-thruster vectored layout
+
+vehicle_name: custom_auv
+
+thrusters:
+  count: 6
+  max_force_n: 40.0
+  min_force_n: -32.0
+  max_rpm: 3600
+
+  list:
+    - id: 0
+      name: "thruster_front_right"
+      position: [0.35, -0.12, 0.0]
+      orientation: [0.707, -0.707, 0.0]
+      spin_direction: 1
+      topic: "thruster0/cmd"
+
+    - id: 1
+      name: "thruster_front_left"
+      position: [0.35, 0.12, 0.0]
+      orientation: [0.707, 0.707, 0.0]
+      spin_direction: -1
+      topic: "thruster1/cmd"
+
+    - id: 2
+      name: "thruster_rear_right"
+      position: [-0.35, -0.12, 0.0]
+      orientation: [-0.707, -0.707, 0.0]
+      spin_direction: -1
+      topic: "thruster2/cmd"
+
+    - id: 3
+      name: "thruster_rear_left"
+      position: [-0.35, 0.12, 0.0]
+      orientation: [-0.707, 0.707, 0.0]
+      spin_direction: 1
+      topic: "thruster3/cmd"
+
+    - id: 4
+      name: "thruster_vert_front"
+      position: [0.2, 0.0, 0.0]
+      orientation: [0.0, 0.0, -1.0]
+      spin_direction: 1
+      topic: "thruster4/cmd"
+
+    - id: 5
+      name: "thruster_vert_rear"
+      position: [-0.2, 0.0, 0.0]
+      orientation: [0.0, 0.0, -1.0]
+      spin_direction: -1
+      topic: "thruster5/cmd"
+
+thrust_allocation_matrix:
+  - [ 0.707,  0.707, -0.707, -0.707,  0.0,   0.0  ]
+  - [-0.707,  0.707,  0.707, -0.707,  0.0,   0.0  ]
+  - [ 0.0,    0.0,   0.0,    0.0,    -1.0,  -1.0  ]
+  - [ 0.0,    0.0,   0.0,    0.0,     0.0,   0.0  ]
+  - [ 0.0,    0.0,   0.0,    0.0,     0.2,  -0.2  ]
+  - [ 0.12,  -0.12,  0.12,  -0.12,   0.0,   0.0  ]

@@ -1,0 +1,196 @@
+<?xml version="1.0"?>
+<!--
+  ============================================================================
+  Task 2 — Navigate the Channel (Slalom)   RoboSub 2026
+  ============================================================================
+  Description:
+    The AUV must navigate through a series of PVC pipe channel markers (buoys)
+    arranged in a slalom pattern.  The AUV must pass on the correct side of
+    each marker (red = port/left, green = starboard/right — standard maritime).
+
+  Dimensions (2026 RoboSub Handbook):
+    Marker poles  : 1.5 m tall, 0.05 m diameter PVC pipe
+    Spacing       : ~1.5 m between left/right marker pairs
+    Number of gates: 4 pairs (8 poles total)
+    Depth         : markers hang from surface, tips at ~1.5 m depth
+
+  Colors:
+    Left  (port) marker  : Red
+    Right (starboard) marker: Green
+
+  Scoring:
+    Pass through all 4 gates in correct order: 15 pts
+    Each gate passed: 3 pts
+
+  ============================================================================
+  TODO — Implementation Checklist
+  ============================================================================
+  [ ] Replace cylinders with mesh-based buoy models (rounded tops)
+  [ ] Add rope / suspension lines from surface to buoy tops
+  [ ] Implement SlalomPlugin:
+        - Ordered gate detection (must pass gate 1 before gate 2, etc.)
+        - Detects side AUV passed (must be between red and green poles)
+        - Publishes /robosub/task2/gate_N_passed (N=1..4, std_msgs/Bool)
+        - Awards partial credit per gate
+  [ ] Add current interaction — buoys should sway slightly with water current
+  [ ] Tune collision geometry so AUV can brush a pole without flipping
+  ============================================================================
+-->
+<sdf version="1.9">
+  <model name="task2_slalom">
+    <static>true</static>
+
+    <!--
+      Gate layout (top view, AUV travels in +X):
+
+        Gate 1    Gate 2    Gate 3    Gate 4
+        R   G     G   R     R   G     G   R
+        |   |     |   |     |   |     |   |
+        ←1.5m→   ←1.5m→   ←1.5m→   ←1.5m→
+            ←2.0m→    ←2.0m→    ←2.0m→
+
+      R = Red (port), G = Green (starboard)
+      Alternating left/right forces the AUV to slalom.
+    -->
+
+    <!-- ── Gate 1 ── Red (port/left), x=0, y=+0.75 ──────────────────── -->
+    <link name="gate1_red">
+      <pose>0 0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 1 — Green (starboard/right), x=0, y=-0.75 ───────────── -->
+    <link name="gate1_green">
+      <pose>0 -0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.0 0.7 0.0 1</ambient>
+          <diffuse>0.1 0.85 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 2 — Green (port/left), x=2.0, y=+0.75 ──────────────── -->
+    <link name="gate2_green">
+      <pose>2.0 0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.0 0.7 0.0 1</ambient>
+          <diffuse>0.1 0.85 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 2 — Red (starboard/right), x=2.0, y=-0.75 ──────────── -->
+    <link name="gate2_red">
+      <pose>2.0 -0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 3 — Red (port/left), x=4.0, y=+0.75 ─────────────────── -->
+    <link name="gate3_red">
+      <pose>4.0 0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 3 — Green (starboard/right), x=4.0, y=-0.75 ─────────── -->
+    <link name="gate3_green">
+      <pose>4.0 -0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.0 0.7 0.0 1</ambient>
+          <diffuse>0.1 0.85 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 4 — Green (port/left), x=6.0, y=+0.75 ──────────────── -->
+    <link name="gate4_green">
+      <pose>6.0 0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.0 0.7 0.0 1</ambient>
+          <diffuse>0.1 0.85 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!-- ── Gate 4 — Red (starboard/right), x=6.0, y=-0.75 ──────────── -->
+    <link name="gate4_red">
+      <pose>6.0 -0.75 -0.75 0 0 0</pose>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+        <material>
+          <ambient>0.8 0.0 0.0 1</ambient>
+          <diffuse>0.9 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="col">
+        <geometry><cylinder><radius>0.025</radius><length>1.5</length></cylinder></geometry>
+      </collision>
+    </link>
+
+    <!--
+    ============================================================
+    TODO: SlalomPlugin
+    ============================================================
+    <plugin filename="libSlalomPlugin.so"
+            name="robosub_tasks::SlalomPlugin">
+      <num_gates>4</num_gates>
+      <gate_spacing>2.0</gate_spacing>
+      <gate_width>1.5</gate_width>
+      <ros>
+        <namespace>robosub</namespace>
+        <topic_prefix>/robosub/task2</topic_prefix>
+      </ros>
+      <score_per_gate>3</score_per_gate>
+      <score_all_gates>15</score_all_gates>
+    </plugin>
+    ============================================================
+    -->
+
+  </model>
+</sdf>

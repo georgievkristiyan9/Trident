@@ -1,0 +1,51 @@
+# -----------------------------------------------------------------------
+# Depth & Heading Controller parameters
+# -----------------------------------------------------------------------
+depth_heading_controller:
+  ros__parameters:
+    control_rate_hz: 50.0
+
+    depth_hold_enabled:   true
+    heading_hold_enabled: true
+    roll_hold_enabled:    true
+    pitch_hold_enabled:   true
+
+    default_depth_m:     1.0
+    default_heading_deg: 0.0
+
+    # PID gains tuned for BlueROV2 in 1025 kg/m3 water
+    depth_pid:
+      kp: 2.5
+      ki: 0.1
+      kd: 0.8
+
+    heading_pid:
+      kp: 1.2
+      ki: 0.05
+      kd: 0.3
+
+    roll_pid:
+      kp: 1.5
+      ki: 0.0
+      kd: 0.2
+
+    pitch_pid:
+      kp: 1.5
+      ki: 0.0
+      kd: 0.2
+
+# -----------------------------------------------------------------------
+# Thruster Manager parameters
+# -----------------------------------------------------------------------
+thruster_manager:
+  ros__parameters:
+    vehicle_namespace: bluerov2
+    config_path: ""   # Empty = auto-resolve from vehicle package
+
+    # cmd_vel scaling (maps 0-1 commands to Nm or N wrench targets)
+    scale_surge:  25.0
+    scale_sway:   20.0
+    scale_heave:  30.0
+    scale_roll:    5.0
+    scale_pitch:   5.0
+    scale_yaw:    10.0

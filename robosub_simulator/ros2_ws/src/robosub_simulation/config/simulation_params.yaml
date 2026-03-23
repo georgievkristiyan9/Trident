@@ -1,0 +1,38 @@
+# simulation_params.yaml
+# Global simulation parameters
+
+mission_manager:
+  ros__parameters:
+    status_publish_rate_hz: 5.0
+    auto_start_mission: false
+    default_mission_config: ""
+
+# Stonefish simulator parameters
+stonefish_ros2:
+  ros__parameters:
+    simulation_rate_hz: 500.0    # Physics update rate
+    rendering_rate_hz:   30.0    # Rendering rate
+    display_graphics: true
+    window_title: "RoboSub Simulator"
+    window_width:  1280
+    window_height:  720
+
+# World parameters
+world:
+  ros__parameters:
+    pool_length_m: 30.0
+    pool_width_m:  15.0
+    pool_depth_m:   5.0
+    water_density_kg_m3: 1000.0   # Freshwater pool
+    gravity_ms2: 9.81
+
+# Vehicle spawner
+vehicle_spawner:
+  ros__parameters:
+    vehicle_package: bluerov2
+    spawn_x:  1.5
+    spawn_y:  7.5
+    spawn_z:  1.0       # 1m depth (positive down in NED)
+    spawn_yaw_deg: 0.0
+    enable_dvl:   false
+    enable_sonar: false

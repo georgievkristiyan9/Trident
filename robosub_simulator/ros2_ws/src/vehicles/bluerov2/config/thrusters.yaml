@@ -1,0 +1,85 @@
+# BlueROV2 Thruster Configuration
+# Defines 6-thruster layout with thrust allocation matrix (TAM)
+
+vehicle_name: bluerov2
+
+thrusters:
+  count: 6
+  max_force_n: 35.0       # T200 thruster max forward thrust (N)
+  min_force_n: -28.0      # T200 thruster max reverse thrust (N)
+  max_rpm: 3600
+
+  # Individual thruster definitions
+  # Positions in body frame (metres), orientation = thrust direction unit vector
+  list:
+    - id: 0
+      name: "thruster_front_left"
+      position: [0.140, 0.100, 0.0]       # [x, y, z] in body frame
+      orientation: [0.707, 0.707, 0.0]    # Thrust direction unit vector (45° port)
+      spin_direction: 1                    # 1=CCW, -1=CW (affects torque)
+      topic: "thruster0/cmd"
+
+    - id: 1
+      name: "thruster_front_right"
+      position: [0.140, -0.100, 0.0]
+      orientation: [0.707, -0.707, 0.0]   # 45° starboard
+      spin_direction: -1
+      topic: "thruster1/cmd"
+
+    - id: 2
+      name: "thruster_rear_right"
+      position: [-0.140, -0.100, 0.0]
+      orientation: [-0.707, -0.707, 0.0]
+      spin_direction: 1
+      topic: "thruster2/cmd"
+
+    - id: 3
+      name: "thruster_rear_left"
+      position: [-0.140, 0.100, 0.0]
+      orientation: [-0.707, 0.707, 0.0]
+      spin_direction: -1
+      topic: "thruster3/cmd"
+
+    - id: 4
+      name: "thruster_vertical_front"
+      position: [0.120, 0.218, 0.077]
+      orientation: [0.0, 0.0, -1.0]      # Downward = negative Z in body frame
+      spin_direction: 1
+      topic: "thruster4/cmd"
+
+    - id: 5
+      name: "thruster_vertical_rear"
+      position: [-0.120, -0.218, 0.077]
+      orientation: [0.0, 0.0, -1.0]
+      spin_direction: -1
+      topic: "thruster5/cmd"
+
+# Thrust Allocation Matrix (6 thrusters -> 6 DOF)
+# Rows: [surge, sway, heave, roll, pitch, yaw]
+# Cols: [T0, T1, T2, T3, T4, T5]
+# Computed from geometry above.
+thrust_allocation_matrix:
+  - [ 0.707,  0.707, -0.707, -0.707,  0.0,   0.0  ]  # surge
+  - [ 0.707, -0.707, -0.707,  0.707,  0.0,   0.0  ]  # sway
+  - [ 0.0,    0.0,   0.0,    0.0,    -1.0,  -1.0  ]  # heave
+  - [ 0.0,    0.0,   0.0,    0.0,     0.218, -0.218] # roll
+  - [ 0.0,    0.0,   0.0,    0.0,     0.120,  0.120] # pitch
+  - [ 0.100, -0.100, 0.100, -0.100,   0.0,   0.0  ]  # yaw
+
+# Thruster curve parameters (T200 BlueRobotics)
+# Maps commanded force (N) -> PWM (microseconds)
+# Approximated as piecewise linear
+thruster_curve:
+  forward:
+    - [0.0,   1500]
+    - [5.0,   1525]
+    - [10.0,  1560]
+    - [20.0,  1620]
+    - [28.0,  1670]
+    - [35.0,  1700]
+  reverse:
+    - [0.0,   1500]
+    - [-5.0,  1475]
+    - [-10.0, 1440]
+    - [-20.0, 1380]
+    - [-28.0, 1330]

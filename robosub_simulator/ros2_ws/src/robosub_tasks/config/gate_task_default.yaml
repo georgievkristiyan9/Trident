@@ -1,0 +1,14 @@
+# Default gate task configuration
+gate:
+  position:
+    x: 3.0
+    y: 7.5
+    z: -1.5
+  width: 3.0
+  height: 2.0
+  yaw_deg: 0.0
+  time_bonus_threshold_sec: 30.0
+  timeout_sec: 120.0
+  pole_radius: 0.05
+  collision_penalty_pts: 20
+  max_collision_count: 3

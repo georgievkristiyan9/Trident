@@ -1,0 +1,60 @@
+# Custom AUV Sensor Configuration
+# Same interface as BlueROV2 sensors.yaml for compatibility
+
+vehicle_name: custom_auv
+
+sensors:
+  imu:
+    enabled: true
+    topic: "imu/data"
+    frame_id: "imu_link"
+    update_rate_hz: 200
+    noise:
+      gyro_stddev: 0.008
+      accel_stddev: 0.018
+
+  depth:
+    enabled: true
+    topic: "depth"
+    frame_id: "depth_sensor_link"
+    update_rate_hz: 10
+    noise:
+      stddev: 0.003
+
+  front_camera:
+    enabled: true
+    topic_image: "camera/front/image_raw"
+    topic_info:  "camera/front/camera_info"
+    frame_id: "front_camera_link"
+    update_rate_hz: 30
+    image_width: 640
+    image_height: 480
+    horizontal_fov_deg: 90.0
+    turbidity_enabled: true
+    turbidity_coefficient: 0.10
+
+  down_camera:
+    enabled: true
+    topic_image: "camera/down/image_raw"
+    topic_info:  "camera/down/camera_info"
+    frame_id: "down_camera_link"
+    update_rate_hz: 30
+    image_width: 640
+    image_height: 480
+    horizontal_fov_deg: 90.0
+
+  pinger:
+    enabled: true
+    topic: "pinger/direction"
+    frame_id: "base_link"
+    update_rate_hz: 10
+    frequency_hz: 25000.0
+    max_range_m: 50.0
+    noise:
+      direction_stddev_deg: 3.0
+
+  dvl:
+    enabled: false
+
+  sonar:
+    enabled: false

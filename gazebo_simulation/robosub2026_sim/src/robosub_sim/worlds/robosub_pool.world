@@ -1,0 +1,515 @@
+<?xml version="1.0" ?>
+<!--
+  ============================================================================
+  RoboSub 2026 Competition Pool — Gazebo Garden World
+  ============================================================================
+  Pool dimensions (RoboSub 2026 / Robonation spec):
+    Length : 60 ft  = 18.288 m
+    Width  : 30 ft  = 9.144  m
+    Depth  : 16 ft  = 4.877  m
+
+  Coordinate system:
+    X  — length axis (start zone towards first gate)
+    Y  — width axis
+    Z  — vertical (surface at z=0, floor at z=-4.877)
+
+  Adding competition tasks
+  ========================
+  Uncomment the <include> blocks at the bottom of this file to add task
+  objects to the world.  Each task is defined in its own SDF file under
+  worlds/tasks/.  Pose each task according to the 2026 field layout.
+
+  Water & physics
+  ===============
+  Gazebo Garden built-in fluid plugin handles buoyancy volume calculations.
+  dave's UnderwaterCurrentPlugin adds the configurable water current.
+  ardupilot_gazebo's BuoyancyPlugin and HydrodynamicsPlugin act on the AUV.
+  ============================================================================
+-->
+<sdf version="1.9">
+  <world name="robosub_pool">
+
+    <!-- ── Physics ─────────────────────────────────────────────────────────── -->
+    <physics name="default_physics" default="true" type="ode">
+      <max_step_size>0.008</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>125</real_time_update_rate>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>10</iters>
+          <sor>1.3</sor>
+          <use_dynamic_moi_rescaling>false</use_dynamic_moi_rescaling>
+        </solver>
+        <constraints>
+          <cfm>0.0</cfm>
+          <erp>0.2</erp>
+          <contact_max_correcting_vel>100.0</contact_max_correcting_vel>
+          <contact_surface_layer>0.001</contact_surface_layer>
+        </constraints>
+      </ode>
+    </physics>
+
+    <!-- ── Scene / rendering ────────────────────────────────────────────────── -->
+    <scene>
+      <!-- Dim ambient light — simulates underwater, blue-tinted environment -->
+      <ambient>0.15 0.25 0.40 1.0</ambient>
+      <!-- Background: deep water blue -->
+      <background>0.05 0.12 0.25 1.0</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <!-- ── Gravity ─────────────────────────────────────────────────────────── -->
+    <gravity>0 0 -9.81</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+
+    <!-- ── Atmosphere (needed by some plugins) ─────────────────────────────── -->
+    <atmosphere type="adiabatic"/>
+
+    <!-- ================================================================
+         SYSTEM PLUGINS
+         These load Gazebo Garden system plugins that apply globally.
+         ================================================================ -->
+
+    <!-- Core physics and rendering plugins (always required) -->
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-imu-system"
+            name="gz::sim::systems::Imu"/>
+
+    <!-- Buoyancy plugin — graded density so buoyancy only applies underwater.
+         Water surface at Z=0.  Above the surface: air (1.225 kg/m³).
+         Below the surface: fresh water (1000 kg/m³). -->
+    <plugin filename="gz-sim-buoyancy-system"
+            name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1000</default_density>
+        <density_change>
+          <above_depth>0</above_depth>
+          <density>1.225</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+
+    <!-- ================================================================
+         LIGHTING — 4 overhead pool lights + dim ambient
+         ================================================================ -->
+
+    <!-- Pool light 1 — northwest quadrant -->
+    <light name="pool_light_nw" type="spot">
+      <pose>-4.5 2.25 1.5 0 1.5708 0</pose>
+      <diffuse>0.85 0.92 1.0 1</diffuse>
+      <specular>0.3 0.3 0.4 1</specular>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.8</inner_angle>
+        <outer_angle>1.2</outer_angle>
+        <falloff>2.0</falloff>
+      </spot>
+      <attenuation>
+        <range>20</range>
+        <constant>0.2</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- Pool light 2 — northeast quadrant -->
+    <light name="pool_light_ne" type="spot">
+      <pose>4.5 2.25 1.5 0 1.5708 0</pose>
+      <diffuse>0.85 0.92 1.0 1</diffuse>
+      <specular>0.3 0.3 0.4 1</specular>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.8</inner_angle>
+        <outer_angle>1.2</outer_angle>
+        <falloff>2.0</falloff>
+      </spot>
+      <attenuation>
+        <range>20</range>
+        <constant>0.2</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- Pool light 3 — southwest quadrant -->
+    <light name="pool_light_sw" type="spot">
+      <pose>-4.5 -2.25 1.5 0 1.5708 0</pose>
+      <diffuse>0.85 0.92 1.0 1</diffuse>
+      <specular>0.3 0.3 0.4 1</specular>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.8</inner_angle>
+        <outer_angle>1.2</outer_angle>
+        <falloff>2.0</falloff>
+      </spot>
+      <attenuation>
+        <range>20</range>
+        <constant>0.2</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- Pool light 4 — southeast quadrant -->
+    <light name="pool_light_se" type="spot">
+      <pose>4.5 -2.25 1.5 0 1.5708 0</pose>
+      <diffuse>0.85 0.92 1.0 1</diffuse>
+      <specular>0.3 0.3 0.4 1</specular>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.8</inner_angle>
+        <outer_angle>1.2</outer_angle>
+        <falloff>2.0</falloff>
+      </spot>
+      <attenuation>
+        <range>20</range>
+        <constant>0.2</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- ================================================================
+         POOL STRUCTURE
+         ================================================================
+         The pool is built from 6 box primitives:
+           floor  — bottom panel
+           wall_n — north long wall  (+Y side)
+           wall_s — south long wall  (-Y side)
+           wall_e — east short wall  (+X end)
+           wall_w — west short wall  (-X start end)
+           water  — semi-transparent water volume visual
+         ================================================================ -->
+
+    <!-- Pool dimensions (half-extents for box geometry):
+           length (X) = 18.288 m  → half = 9.144
+           width  (Y) = 9.144  m  → half = 4.572
+           depth  (Z) = 4.877  m  → half = 2.4385
+           wall thickness = 0.3 m
+    -->
+
+    <!-- Floor -->
+    <model name="pool_floor">
+      <static>true</static>
+      <pose>0 0 -4.877 0 0 0</pose>
+      <link name="floor_link">
+        <collision name="floor_col">
+          <geometry>
+            <box><size>18.288 9.144 0.3</size></box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>0.8</mu><mu2>0.8</mu2></ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="floor_vis">
+          <geometry>
+            <box><size>18.288 9.144 0.3</size></box>
+          </geometry>
+          <material>
+            <!-- Pale grey tile — typical competition pool floor -->
+            <ambient>0.55 0.58 0.60 1</ambient>
+            <diffuse>0.60 0.63 0.65 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- North wall (+Y) -->
+    <model name="pool_wall_n">
+      <static>true</static>
+      <pose>0 4.722 -2.4385 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry>
+            <box><size>18.288 0.3 4.877</size></box>
+          </geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry>
+            <box><size>18.288 0.3 4.877</size></box>
+          </geometry>
+          <material>
+            <ambient>0.60 0.62 0.65 1</ambient>
+            <diffuse>0.65 0.67 0.70 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- South wall (-Y) -->
+    <model name="pool_wall_s">
+      <static>true</static>
+      <pose>0 -4.722 -2.4385 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry>
+            <box><size>18.288 0.3 4.877</size></box>
+          </geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry>
+            <box><size>18.288 0.3 4.877</size></box>
+          </geometry>
+          <material>
+            <ambient>0.60 0.62 0.65 1</ambient>
+            <diffuse>0.65 0.67 0.70 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- East wall (+X) -->
+    <model name="pool_wall_e">
+      <static>true</static>
+      <pose>9.294 0 -2.4385 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry>
+            <box><size>0.3 9.144 4.877</size></box>
+          </geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry>
+            <box><size>0.3 9.144 4.877</size></box>
+          </geometry>
+          <material>
+            <ambient>0.60 0.62 0.65 1</ambient>
+            <diffuse>0.65 0.67 0.70 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- West wall (-X) — start end -->
+    <model name="pool_wall_w">
+      <static>true</static>
+      <pose>-9.294 0 -2.4385 0 0 0</pose>
+      <link name="wall_link">
+        <collision name="wall_col">
+          <geometry>
+            <box><size>0.3 9.144 4.877</size></box>
+          </geometry>
+        </collision>
+        <visual name="wall_vis">
+          <geometry>
+            <box><size>0.3 9.144 4.877</size></box>
+          </geometry>
+          <material>
+            <ambient>0.60 0.62 0.65 1</ambient>
+            <diffuse>0.65 0.67 0.70 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Water volume visual (semi-transparent blue) -->
+    <model name="water_volume">
+      <static>true</static>
+      <!-- Centre of water volume: z = -4.877/2 = -2.4385 -->
+      <pose>0 0 -2.4385 0 0 0</pose>
+      <link name="water_link">
+        <!-- No collision — vehicles pass through water; physics plugins handle resistance -->
+        <visual name="water_vis">
+          <geometry>
+            <box><size>18.288 9.144 4.877</size></box>
+          </geometry>
+          <material>
+            <!-- Semi-transparent blue water -->
+            <ambient>0.05 0.20 0.45 0.30</ambient>
+            <diffuse>0.08 0.28 0.60 0.35</diffuse>
+            <specular>0.5 0.7 1.0 0.5</specular>
+            <emissive>0.0 0.02 0.08 0.1</emissive>
+          </material>
+          <transparency>0.65</transparency>
+          <cast_shadows>false</cast_shadows>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================================================================
+         BLUEROV2 AUV
+         Loaded from bluerov2_gz (clydemcqueen/bluerov2_gz) — proper COLLADA
+         mesh model with Gazebo Harmonic thruster + hydrodynamics plugins.
+         GZ_SIM_RESOURCE_PATH must include bluerov2_gz models directory.
+         ================================================================ -->
+    <include>
+      <uri>model://bluerov2</uri>
+      <name>bluerov2</name>
+      <!-- Start zone: just below the surface, centred in pool width -->
+      <pose>-8.0 0 -0.5 0 0 0</pose>
+    </include>
+
+    <!-- ================================================================
+         START ZONE MARKER
+         2 m × 2 m orange square on the pool floor, near the west wall.
+         AUV must start within this zone.
+         ================================================================ -->
+    <model name="start_zone">
+      <static>true</static>
+      <!-- Centre of start zone: 2 m from west wall, centred in pool width -->
+      <pose>-8.144 0 -4.872 0 0 0</pose>
+      <link name="marker_link">
+        <visual name="start_vis">
+          <geometry>
+            <box><size>2.0 2.0 0.005</size></box>
+          </geometry>
+          <material>
+            <!-- Competition orange -->
+            <ambient>1.0 0.45 0.0 1</ambient>
+            <diffuse>1.0 0.50 0.0 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================================================================
+         WATER CURRENT PLUGIN
+         dave's UnderwaterCurrentPlugin adds a configurable body-frame
+         current to every model in the scene.
+         Mean velocity: 0.1 m/s in +X (configurable in sim_params.yaml).
+         ================================================================ -->
+    <!--
+    NOTE: Uncomment the block below once the dave packages are built.
+    The plugin path must be on GZ_SIM_SYSTEM_PLUGIN_PATH.
+
+    <plugin filename="libuuv_underwater_world_ros_plugin.so"
+            name="dave_gz_world_plugins::UnderwaterCurrentPlugin">
+      <namespace>hydrodynamics</namespace>
+      <current_velocity_topic>/auv/current_velocity</current_velocity_topic>
+      <transient_current>
+        <topic_stratified_database>/auv/stratified_current_velocity</topic_stratified_database>
+      </transient_current>
+      <constant_current>
+        <topic>/auv/constant_current_velocity</topic>
+        <velocity>
+          <mean>0.1 0.0 0.0</mean>
+          <min>0.0 -0.05 0.0</min>
+          <max>0.2  0.05 0.0</max>
+          <noise_amplitude>0.01 0.005 0.0</noise_amplitude>
+          <noiseModelType>gaussian</noiseModelType>
+        </velocity>
+        <horizontal_angle>
+          <mean>0</mean>
+          <min>-0.2</min>
+          <max>0.2</max>
+          <noise_amplitude>0.01</noise_amplitude>
+          <noiseModelType>gaussian</noiseModelType>
+        </horizontal_angle>
+        <vertical_angle>
+          <mean>0</mean>
+          <min>-0.05</min>
+          <max>0.05</max>
+          <noise_amplitude>0.005</noise_amplitude>
+          <noiseModelType>gaussian</noiseModelType>
+        </vertical_angle>
+      </constant_current>
+    </plugin>
+    -->
+
+    <!-- ================================================================
+         COMPETITION TASK OBJECTS
+         Uncomment each <include> to add a task to the world.
+         Adjust the <pose> to match the 2026 field layout diagram.
+
+         Layout reference (approximate X positions from west/start wall):
+           start zone centre   x = -7.144
+           task1  gate         x = -5.0
+           task2  slalom       x = -1.0
+           task3  bin          x =  2.0
+           task4  torpedoes    x =  5.0
+           task5  octagon      x =  8.0  (at surface)
+           task6  return gate  x =  8.5  (same gate model as task1)
+         ================================================================ -->
+
+    <!-- Task 1: Gate — swim through to begin the run -->
+    <include>
+      <uri>model://task1_gate</uri>
+      <name>task1_gate</name>
+      <pose>-5.0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Task 2: Buoy slalom — weave through coloured buoys -->
+    <include>
+      <uri>model://task2_slalom</uri>
+      <name>task2_slalom</name>
+      <pose>-2.0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Task 3: Bins — drop markers into correct coloured bins on the floor -->
+    <include>
+      <uri>model://task3_bin</uri>
+      <name>task3_bin</name>
+      <pose>2.0 0 -4.7 0 0 0</pose>
+    </include>
+
+    <!-- Task 4: Torpedoes — fire through target holes -->
+    <include>
+      <uri>model://task4_torpedoes</uri>
+      <name>task4_torpedoes</name>
+      <pose>5.0 0 -1.5 0 0 0</pose>
+    </include>
+
+    <!-- Task 5: Octagon — surface inside to complete the run -->
+    <include>
+      <uri>model://task5_octagon</uri>
+      <name>task5_octagon</name>
+      <pose>7.5 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Path markers on pool floor — pointing toward next task -->
+    <include>
+      <uri>model://path_marker</uri>
+      <name>path_marker_1</name>
+      <pose>-6.5 0 -4.87 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://path_marker</uri>
+      <name>path_marker_2</name>
+      <pose>-3.5 0 -4.87 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://path_marker</uri>
+      <name>path_marker_3</name>
+      <pose>0 0 -4.87 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://path_marker</uri>
+      <name>path_marker_4</name>
+      <pose>3.5 0 -4.87 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://path_marker</uri>
+      <name>path_marker_5</name>
+      <pose>6.0 0 -4.87 0 0 0</pose>
+    </include>
+
+  </world>
+</sdf>
